@@ -1288,6 +1288,10 @@ body,input,select,textarea,button{font-family:"Pretendard Variable",Pretendard,-
 .updbar span{min-width:0;word-break:keep-all}.updbar:has(#updB[hidden]){padding:10px 16px}
 .updbar button{flex:0 0 auto;border:0;border-radius:10px;background:#3182F6;color:#fff;font:inherit;font-size:14px;min-height:36px;padding:0 12px;cursor:pointer}
 @keyframes updIn{from{opacity:0;transform:translate(-50%,-8px)}}
+
+body>#dupAsk{display:none}
+#bshB #dupAsk .dup-m{font-size:16px;color:#4E5968;margin:0 0 20px;line-height:1.5}#bshB #dupAsk .dup-m b{color:#191F28}
+#bshB #dupAsk .dup-b{display:flex;gap:8px}#bshB #dupAsk .dup-b .btn{flex:1;min-height:52px}
 </style>
 </head>
 <body>
@@ -1543,7 +1547,7 @@ body,input,select,textarea,button{font-family:"Pretendard Variable",Pretendard,-
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261129-1953 · 2026-11-29 O</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261129-2233 · 2026-11-29 P</b></div>
       </section>
     </main>
   </div>
@@ -2527,7 +2531,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '새 버전 알림 추가 · 점검일 다가오는 점검 먼저 열기 · 촬영 목록 캡션 분류 위로';
+window.APP_NOTE = '이미 찍은 캡션 알림 · 촬영 목록은 지금 회차만';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -2541,7 +2545,7 @@ function fabShoot() {
   if (l && svcInsp(state.svc).some(r => r.item === l)) return openShot(l);
   hmShoot();
 }
-setTimeout(() => { const f = window.openShot; if (typeof f === 'function') window.openShot = function () { const r = f.apply(this, arguments);
+setTimeout(() => { const f = window.openShot; if (typeof f === 'function') window.openShot = function () { try { shot.okDup = ''; } catch (e) {} const r = f.apply(this, arguments);
   try { if (shot && shot.insp && state.svc) { const m = lsGet(LS_LASTSHOT) || {}; m[state.svc] = shot.insp; lsSet(LS_LASTSHOT, m); } } catch (e) {} return r; }; }, 0);
 /** 시험 앱 ‹: 항목 화면이면 시험 홈으로, 홈이면 닫기 */
 function sgBack() {
@@ -4784,7 +4788,8 @@ function renderShot() {
     + FL.map(f => `<button class="${shot.floor === f ? 'on' : ''}" onclick="shot.floor='${esc(f)}';renderShot()">${esc(shortFloor(f))}</button>`).join('');
   $('#shotBar').innerHTML = `<span><i style="width:${list.length ? Math.round(nDone / list.length * 100) : 0}%"></i></span>`;
   $('#shotN').innerHTML = `<b>${nDone}</b> / ${list.length}`;
-  $('#shotPick').innerHTML = state.sel.length > 1 ? `<div class="shot-pick">${state.sel.map(s => `<button class="${s.item === insp ? 'on' : ''}" onclick="openShot('${esc(s.item)}')">${esc(s.item)}</button>`).join('')}</div>` : '';
+  $('#shotPick').innerHTML = state.sel.length > 1 && !isMob() ?   // 휴대폰: 지금 찍는 회차만 (다른 회차는 점검항목에서)
+    `<div class="shot-pick">${state.sel.map(s => `<button class="${s.item === insp ? 'on' : ''}" onclick="openShot('${esc(s.item)}')">${esc(s.item)}</button>`).join('')}</div>` : '';
   // 공통 / 공종 / 기타 묶음 필터
   const secOf = e => e.sec === '공통' ? 'com' : e.uf ? 'f:' + e.sec : (e.sec === '직접 추가' || e.sec === '그 밖에 찍은 사진') ? 'etc' : 'grp';
   const ufs = shotLib.ok === true ? libView().filters.map(f => ['f:' + f.name, f.name]) : [];
@@ -4844,9 +4849,34 @@ function shotTake(i, again) {
   renderShot();
 }
 /* ---- 빠른 촬영: 카메라 → 「사진 사용」 → 편집 화면 없이 그 캡션 · 고른 층으로 바로 저장 ---- */
+/** 다른 점검자가 이미 찍은 캡션이면 찍기 전에 알려 줌 (휴대폰: 아래 시트, PC: 확인창) — 중복 촬영 방지 */
+function shotDup(i, alb) {
+  const e = window._shot[i]; if (!e || shot.okDup === e.t) return false;
+  const others = (e.os || []).filter(o => o.by && o.by !== me());
+  if (!others.length) return false;
+  const names = [...new Set(others.map(o => o.by))].join(', '), msg = `${names}님이 이미 촬영했습니다 (${others.length}장)`;
+  if (!isMob()) { if (confirm(msg + '\n그래도 촬영할까요?')) { shot.okDup = e.t; return false; } return true; }
+  let box = $('#dupAsk'); if (!box) { box = document.createElement('div'); box.id = 'dupAsk'; document.body.appendChild(box); }
+  box.innerHTML = `<p class="dup-m"><b>${esc(names)}</b>님이 이미 촬영했습니다 · ${others.length}장</p><div class="dup-b"><button class="btn ghost" onclick="bsClose()">취소</button><button class="btn pri" onclick="shot.okDup=window._shot[${i}].t;bsClose();shotQuick(${i},${!!alb})">그래도 촬영</button></div>`;
+  bsOpen(e.t, [box]); return true;
+}
+/** 찍은 뒤 저장 직전: 서버 최신 목록으로 한 번 더 확인 (두 사람이 거의 동시에 찍은 경우) */
+function shotSameCap(a, b) { a = shotNorm(a); b = shotNorm(b); return a === b || a.startsWith(b + ' (') || b.startsWith(a + ' ('); }
+function dupAsk(cap, names, n) {
+  const msg = `${names}님이 이미 촬영했습니다 · ${n}장`;
+  if (!isMob()) return Promise.resolve(confirm(msg + '\n그래도 저장할까요?'));
+  return new Promise(res => {
+    let box = $('#dupAsk'); if (!box) { box = document.createElement('div'); box.id = 'dupAsk'; document.body.appendChild(box); }
+    box.innerHTML = `<p class="dup-m"><b>${esc(names)}</b>님이 이미 촬영했습니다 · ${n}장</p><div class="dup-b"><button class="btn ghost" data-a="0">저장 안 함</button><button class="btn pri" data-a="1">그래도 저장</button></div>`;
+    box.querySelectorAll('button').forEach(bt => bt.onclick = () => { box.dataset.done = '1'; bsClose(); res(bt.dataset.a === '1'); });
+    box.dataset.done = ''; bsOpen(cap, [box]);
+    const chk = setInterval(() => { if (!$('#bsh').classList.contains('on')) { clearInterval(chk); if (!box.dataset.done) res(false); } }, 300);
+  });
+}
 function shotQuick(i, alb) {
   const e = window._shot[i]; if (!e) return;
   if (edit) { toast('열려 있는 편집 화면을 먼저 닫아 주세요'); return; }
+  if (shotDup(i, alb)) return;
   shot.q = { t: e.t };
   if (shot.againT && shot.againT !== e.t) shotAgainHide();
   const inp = $(alb ? '#shotAlb' : '#shotCam'); inp.value = ''; inp.click();   // 앨범: 사진 보관함에서 여러 장 (11/22)       // 누른 그 순간에 카메라 (아이폰)
@@ -4857,6 +4887,14 @@ async function shotQuickFile(input) {
   const fromCam = input.id === 'shotCam';
   if (!q || !files.length || !shot.insp) return;
   if (edit) { toast('열려 있는 편집 화면을 먼저 닫아 주세요'); return; }
+  if (shot.okDup !== q.t) {
+    try { if (navigator.onLine !== false) await Promise.race([refreshList(), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+    const others = itemsOf(shot.insp).filter(o => o.kind === '현황' && o.by && o.by !== me() && shotSameCap(o.caption, q.t));
+    if (others.length) {
+      if (!(await dupAsk(q.t, [...new Set(others.map(o => o.by))].join(', '), others.length))) { try { renderShot(); } catch (e) {} return; }
+      shot.okDup = q.t;
+    }
+  }
   document.body.classList.add('shot-quiet');
   let saved = 0;
   try {
@@ -7076,7 +7114,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261129-1953';
+window.APP_VER = '20261129-2233';
 </script>
 </body>
 </html>
