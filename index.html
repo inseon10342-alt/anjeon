@@ -1547,7 +1547,7 @@ body>#dupAsk{display:none}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261129-2233 · 2026-11-29 P</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261129-2308 · 2026-11-29 Q</b></div>
       </section>
     </main>
   </div>
@@ -2531,7 +2531,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '이미 찍은 캡션 알림 · 촬영 목록은 지금 회차만';
+window.APP_NOTE = '진행 중 = 점검일 넣은 회차';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -2595,7 +2595,8 @@ function renderChips() {
   if (!isMob()) { box.innerHTML = list.map(chip).join(''); return; }
   if (inspDet && !selOf(inspDet)) inspExit(true);           // 상세에서 「닫기」로 점검을 내리면 목록으로
   const all = svcInsp(state.svc), fin = r => r.stage === '완료', nd = all.filter(fin).length;
-  const now = upFirst(list.filter(r => selOf(r.item))), rest = upFirst(list.filter(r => !selOf(r.item) && !fin(r))), done = list.filter(r => !selOf(r.item) && fin(r));
+  const ing = r => !fin(r) && isD(r.done);                      // 진행 중 = 점검일을 넣은 회차만 (선택 여부와 무관)
+  const now = upFirst(list.filter(ing)), rest = upFirst(list.filter(r => !fin(r) && !ing(r))), done = list.filter(fin);
   box.innerHTML = `<div class="iprog"><div><b>점검 진행</b><span><em>${nd}</em> / ${all.length}</span></div><i><u style="width:${all.length ? Math.round(nd / all.length * 100) : 0}%"></u></i></div>`
     + (now.length ? `<div class="lgrp">진행 중</div>${now.map(chip).join('')}` : '')
     + (rest.length ? `<div class="lgrp">점검 전</div>${rest.map(chip).join('')}` : '')
@@ -7114,7 +7115,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261129-2233';
+window.APP_VER = '20261129-2308';
 </script>
 </body>
 </html>
