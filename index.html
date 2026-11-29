@@ -1205,7 +1205,7 @@ body,input,select,textarea,button{font-family:"Pretendard Variable",Pretendard,-
   .flt{align-items:center;gap:6px;width:100%;min-height:48px;border:0;border-radius:14px;background:var(--t-fill);padding:0 16px;font:inherit;font-size:15px;color:var(--t-hint);cursor:pointer;margin:0 0 12px}
   .flt b{color:var(--ink);font-weight:600;margin-right:10px}
   .flt i{margin-left:auto;transform:rotate(45deg);margin-top:-4px}
-  #inspPick>#catChips,.shot-top>#shotFloor,.shot-top>#shotSec{display:none}
+  #inspPick>#catChips,.shot-top>#shotFloor{display:none}
   .shot-top>.flt{width:auto;margin:4px var(--t-gx) 8px}
   /* Bottom Sheet */
   .bsh{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);align-items:flex-end;animation:bshF .2s ease}
@@ -1261,6 +1261,26 @@ body,input,select,textarea,button{font-family:"Pretendard Variable",Pretendard,-
 }
 
 @media (max-width:1023px){ body.hm-dash[data-pg="home"] .nav-back{display:flex} #moreGrid [data-v="home"]>span::after{content:' (일정·현황)';color:var(--t-hint);font-size:14px} }
+
+/* ==== 11/29: 촬영 목록 — 캡션 분류를 맨 위, 글자 크기 정리 (13 mini 기준) ==== */
+@media (max-width:1023px){
+  .shot-top{display:flex;flex-direction:column}
+  .shot-top>.shot-head{order:0}.shot-top>.shot-bar{order:1}.shot-top>#shotSec{order:2}.shot-top>#shotPick{order:3}.shot-top>#fltShot{order:4}.shot-top>#shotTabs{order:5}
+  .shot-top>#shotSec{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px var(--t-gx) 4px;gap:8px}
+  .shot-top>#shotSec::-webkit-scrollbar{display:none}
+  #shotPick,#shotPick>*{background:#fff!important}
+  #shotT{font-size:19px}
+  .sh-t{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:start}
+  .sh-t>:first-child:not(.sh-no){grid-row:1/3;margin-top:3px}.sh-t>.sh-no,.sh-t>.sh-cap{grid-column:2}
+  .sh-no{display:block;font-size:12px;font-weight:600;color:var(--t-hint);margin-bottom:2px}.sh-no::after{content:''}
+  .sh-cap{font-size:15px;line-height:1.4;font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+  .sh-tag{font-size:12px}
+  .sh-alb,.sh-cam{width:48px;height:48px;border-radius:12px}
+  .sh-alb small,.sh-alb span{font-size:11px}
+  .shot-tabs button{font-size:14px}
+  .sh-card,.sh-card.ing{gap:10px;min-height:68px}
+  .flt{min-height:44px;font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -1516,7 +1536,7 @@ body,input,select,textarea,button{font-family:"Pretendard Variable",Pretendard,-
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261128-2317 · 2026-11-28 K</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261129-1902 · 2026-11-29 M</b></div>
       </section>
     </main>
   </div>
@@ -1554,7 +1574,7 @@ body,input,select,textarea,button{font-family:"Pretendard Variable",Pretendard,-
     <div class="shot-top">
     <div class="shot-head"><button class="shot-back" aria-label="뒤로" onclick="closeShot()"><svg class="ic"><use href="#i-back"/></svg></button><h2 id="shotT">촬영 목록</h2><span id="shotN" class="shot-n"></span></div>
     <div class="shot-bar" id="shotBar"></div>
-    <button class="flt m-only3" id="fltShot" onclick="bsOpen('필터',[$('#shotFloor'),$('#shotSec')])"></button>
+    <button class="flt m-only3" id="fltShot" onclick="bsOpen('층',[$('#shotFloor')])"></button>
     <div class="shot-floor" id="shotFloor"></div>
     <input type="file" id="shotCam" accept="image/*" capture="environment" hidden onchange="shotQuickFile(this)">
     <input type="file" id="shotAlb" accept="image/*" multiple hidden onchange="shotQuickFile(this)">
@@ -2024,6 +2044,14 @@ const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getT
 function doneD(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && String(v) < today(); }
 function futD(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && String(v) >= today(); }
 const planOf = r => futD(r.done) ? r.done : r.plan;     // 미리 넣은 점검일이 있으면 그날이 예정일
+/** 이 현장에서 점검일(예정일)이 오늘이거나 가장 가까운 앞날인 열린 점검 — 그날까지는 이 점검을 먼저 엶 (목록 순서·촬영 바로가기·현장사진 공통) */
+function nextInsp(code) {
+  const t = today();
+  return svcInsp(code || state.svc).filter(r => r.stage !== '완료' && !doneD(r.done) && /^\d{4}-\d{2}-\d{2}$/.test(String(planOf(r) || '')) && planOf(r) >= t)
+    .sort((a, b) => planOf(a).localeCompare(planOf(b)))[0] || null;
+}
+const upFirst = l => { const t = today(), k = r => { const d = String(planOf(r) || ''); return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= t ? d : '9999'; };
+  return l.map((r, i) => [r, i]).sort((a, b) => k(a[0]).localeCompare(k(b[0])) || a[1] - b[1]).map(x => x[0]); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -2461,14 +2489,14 @@ function bsClose(quiet) {
   $('#bsh').classList.remove('on'); if (!quiet) fltLabels();
 }
 document.addEventListener('click', e => {      // 하나만 고르는 필터는 고르면 바로 닫힘
-  if ($('#bshB').dataset.one && e.target.closest('#bshB #catChips [data-c], #bshB #spCatChips [data-c]')) setTimeout(() => bsClose(), 150);
+  if ($('#bshB').dataset.one && e.target.closest('#bshB #catChips [data-c], #bshB #spCatChips [data-c], #bshB #shotFloor button')) setTimeout(() => bsClose(), 150);
 }, true);     // 캡처 단계: 칩이 다시 그려지기 전에 확인
 function fltLabels() {
   const set = (id, h) => { const e = $(id); if (e) e.innerHTML = h + '<i></i>'; };
   set('#fltInsp', `<span>공종</span><b>${esc(catFilter || '전체')}</b>`);
   set('#fltSpec', `<span>공종</span><b>${esc(spCat ? catName(spCat) : '전체')}</b>`);
   const sec = typeof shot !== 'undefined' && shot.sec ? shot.sec : '전체';
-  set('#fltShot', `<span>층</span><b>${esc(typeof shot !== 'undefined' && shot.floor ? shot.floor : '전체')}</b><span>분류</span><b>${esc(sec)}</b>`);
+  set('#fltShot', `<span>층</span><b>${esc(typeof shot !== 'undefined' && shot.floor ? shot.floor : '안 고름')}</b>`);
   const d = $('#date') && $('#date').value, w = $('#whoBox') && $('#whoBox').textContent;
   if ($('#hmInfoV')) $('#hmInfoV').textContent = [d ? d.slice(5).replace('-', '/') : '', w && w !== '-' ? w : ''].filter(Boolean).join(' · ') || '설정';
 }
@@ -2494,6 +2522,7 @@ function inspExit(quiet) {
 const LS_LASTSHOT = 'yutoApp.lastShot';
 function fabShoot() {
   if (!needSvc()) return;
+  const nx = nextInsp(); if (nx) return openShot(nx.item);           // 점검일 당일까지는 그 점검 먼저
   const l = (lsGet(LS_LASTSHOT) || {})[state.svc];
   if (l && svcInsp(state.svc).some(r => r.item === l)) return openShot(l);
   hmShoot();
@@ -2548,7 +2577,7 @@ function renderChips() {
   if (!isMob()) { box.innerHTML = list.map(chip).join(''); return; }
   if (inspDet && !selOf(inspDet)) inspExit(true);           // 상세에서 「닫기」로 점검을 내리면 목록으로
   const all = svcInsp(state.svc), fin = r => r.stage === '완료', nd = all.filter(fin).length;
-  const now = list.filter(r => selOf(r.item)), rest = list.filter(r => !selOf(r.item) && !fin(r)), done = list.filter(r => !selOf(r.item) && fin(r));
+  const now = upFirst(list.filter(r => selOf(r.item))), rest = upFirst(list.filter(r => !selOf(r.item) && !fin(r))), done = list.filter(r => !selOf(r.item) && fin(r));
   box.innerHTML = `<div class="iprog"><div><b>점검 진행</b><span><em>${nd}</em> / ${all.length}</span></div><i><u style="width:${all.length ? Math.round(nd / all.length * 100) : 0}%"></u></i></div>`
     + (now.length ? `<div class="lgrp">진행 중</div>${now.map(chip).join('')}` : '')
     + (rest.length ? `<div class="lgrp">점검 전</div>${rest.map(chip).join('')}` : '')
@@ -5025,7 +5054,7 @@ function renderDash() {
 }
 /** 「확인할 것」 점: 건수가 있으면 주황(불일치는 빨강) */
 /** 홈 촬영 버튼: 고른 점검(없으면 다음 점검)의 촬영 목록 */
-function hmShoot() { if (!needSvc()) return; const a = state.sel.length === 1 ? state.sel[0].item : ''; if (a) return openShot(a); const n = $('#hmShotSub').textContent.split(' 촬영 목록')[0]; if (state.sel.length === 0 && n) return openShot(n); quickPhoto(); }
+function hmShoot() { if (!needSvc()) return; const nx = nextInsp(); if (nx) return openShot(nx.item); const a = state.sel.length === 1 ? state.sel[0].item : ''; if (a) return openShot(a); const n = $('#hmShotSub').textContent.split(' 촬영 목록')[0]; if (state.sel.length === 0 && n) return openShot(n); quickPhoto(); }
 function hmDots() { document.querySelectorAll('.hm-row').forEach(r => { const v = r.querySelector('b').textContent.trim(); r.classList.toggle('has', !!v && v !== '0' && v !== '-'); }); }
 let logAt = 0;
 function loadRecentLog(force) {
@@ -6987,12 +7016,44 @@ if (me() && localStorage.getItem(LS_REG) !== me()) {             // 이전 버�
 if (!BOOT_INIT) loadBoot(false);
 outInit();
 /* 휴대폰에 화면 저장 (신호 없이도 열림) */
+/* 새 버전 자동 적용: 켜 둔 채로도 1분마다·화면 돌아올 때 새 버전을 확인하고,
+   작업 중이 아닐 때(입력·촬영·전송·열린 창 없음) 화면만 조용히 새로 고침 — 보던 화면은 그대로 복원 */
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && !edit && !Object.values(uploads).some(u => u.status === '업로드 중')) { reloaded = true; toast('새 버전을 받았습니다 — 다음에 열 때 적용됩니다'); } });
+  let swReg = null, upPending = false;
+  const swCheck = () => { if (swReg && document.visibilityState === 'visible' && navigator.onLine !== false) swReg.update().catch(() => {}); };
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {}));
+  setInterval(swCheck, 60000);
+  document.addEventListener('visibilitychange', swCheck); window.addEventListener('online', swCheck);
+  const upSafe = () => {
+    try {
+      if (edit || Object.values(uploads).some(u => ['중복 확인', '대기', '업로드 중'].includes(u.status))) return false;
+      if ((typeof OUT !== 'undefined' && OUT.length) || document.querySelector('.sheet.on, #bsh.on, .phmenu.on, #sgSheet.on, #result.on, #viewer.on')) return false;
+      const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+      return true;
+    } catch (e) { return false; }
+  };
+  const upApply = () => {
+    if (!upPending) return;
+    if (!upSafe()) { setTimeout(upApply, 3000); return; }
+    try { saveDraft(); sessionStorage.setItem('yutoResume', JSON.stringify({ v: curView, det: typeof inspDet !== 'undefined' ? inspDet : '', dash: document.body.classList.contains('hm-dash'), y: window.scrollY })); } catch (e) {}
+    location.reload();
+  };
+  let hadCtl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtl) { hadCtl = true; return; } if (!upPending) { upPending = true; upApply(); } });
 }
-window.APP_VER = '20261128-2317';
+/* 새 버전으로 바뀐 뒤: 보던 화면 복원 */
+try {
+  const rs = JSON.parse(sessionStorage.getItem('yutoResume') || 'null');
+  if (rs) {
+    sessionStorage.removeItem('yutoResume');
+    const t0 = Date.now(), tick = () => {
+      if (typeof boot === 'undefined' || !boot) { if (Date.now() - t0 < 15000) setTimeout(tick, 200); return; }
+      try { if (rs.v) go(rs.v, rs.dash ? { dash: 1 } : undefined); if (rs.det) inspOpen(rs.det); setTimeout(() => window.scrollTo(0, rs.y || 0), 50); } catch (e) {}
+    };
+    setTimeout(tick, 100);
+  }
+} catch (e) {}
+window.APP_VER = '20261129-1902';
 </script>
 </body>
 </html>
