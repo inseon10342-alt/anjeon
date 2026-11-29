@@ -1281,6 +1281,13 @@ body,input,select,textarea,button{font-family:"Pretendard Variable",Pretendard,-
   .sh-card,.sh-card.ing{gap:10px;min-height:68px}
   .flt{min-height:44px;font-size:14px}
 }
+
+/* ==== 새 버전 알림 ==== */
+.updbar{position:fixed;z-index:80;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;display:flex;align-items:center;gap:12px;background:#fff;color:#191F28;border-radius:16px;padding:10px 10px 10px 16px;box-shadow:0 6px 20px rgba(0,0,0,.14);font-size:14px;font-weight:600;line-height:1.35;animation:updIn .25s ease}
+.updbar[hidden]{display:none}
+.updbar span{min-width:0;word-break:keep-all}
+.updbar button{flex:0 0 auto;border:0;border-radius:10px;background:#3182F6;color:#fff;font:inherit;font-size:14px;min-height:36px;padding:0 12px;cursor:pointer}
+@keyframes updIn{from{opacity:0;transform:translate(-50%,-8px)}}
 </style>
 </head>
 <body>
@@ -1536,7 +1543,7 @@ body,input,select,textarea,button{font-family:"Pretendard Variable",Pretendard,-
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261129-1902 · 2026-11-29 M</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261129-1931 · 2026-11-29 N</b></div>
       </section>
     </main>
   </div>
@@ -1551,6 +1558,7 @@ body,input,select,textarea,button{font-family:"Pretendard Variable",Pretendard,-
   </nav>
 </div>
 
+<div class="updbar" id="updBar" hidden><span id="updT"></span><button id="updB"></button></div>
 <button class="fab" id="fab" aria-label="사진 촬영" onclick="fabShoot()"><svg class="ic"><use href="#i-camera"/></svg></button>
 <!-- 공통 Bottom Sheet (휴대폰): 기존 입력·필터 요소를 그대로 옮겨 와 보여 주고, 닫으면 제자리로 -->
 <div class="bsh" id="bsh" onclick="if(event.target===this)bsClose()"><div class="bsh-p"><div class="bsh-h"><b id="bshT"></b><button onclick="bsClose()">완료</button></div><div id="bshB"></div></div></div>
@@ -2517,6 +2525,12 @@ function inspExit(quiet) {
   const st = $('#detStyle'); if (st) st.textContent = '';
   if (curView === 'insp') $('#pageTitle').textContent = VIEWS.find(x => x.v === 'insp').t;
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
+}
+/* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
+window.APP_NOTE = '새 버전 알림 추가 · 점검일 다가오는 점검 먼저 열기 · 촬영 목록 캡션 분류 위로';
+function updShow(t, btn, fn, ms) {
+  const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; e.hidden = false;
+  clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
 }
 /** 촬영 바로가기: 이 현장에서 마지막으로 찍던 공종·회차 캡션 목록, 없으면 기존 선택 흐름 */
 const LS_LASTSHOT = 'yutoApp.lastShot';
@@ -7032,11 +7046,19 @@ if ('serviceWorker' in navigator) {
       return true;
     } catch (e) { return false; }
   };
+  const busyUp = () => { try { return !!edit || Object.values(uploads).some(u => ['중복 확인', '대기', '업로드 중'].includes(u.status)); } catch (e) { return true; } };
+  const upGo = () => {
+    try { saveDraft(); sessionStorage.setItem('yutoResume', JSON.stringify({ v: curView, det: typeof inspDet !== 'undefined' ? inspDet : '', dash: document.body.classList.contains('hm-dash'), y: window.scrollY, from: window.APP_VER })); } catch (e) {}
+    location.reload();
+  };
+  window.updNow = () => {                                         // 「지금 적용」: 사진 편집·전송 중만 아니면 바로
+    if (busyUp()) { updShow(edit ? '사진 편집을 저장하거나 닫으면 바로 적용됩니다' : '사진 전송이 끝나면 바로 적용됩니다', '확인', () => { $('#updBar').hidden = true; }, 5000); return; }
+    upGo();
+  };
   const upApply = () => {
     if (!upPending) return;
-    if (!upSafe()) { setTimeout(upApply, 3000); return; }
-    try { saveDraft(); sessionStorage.setItem('yutoResume', JSON.stringify({ v: curView, det: typeof inspDet !== 'undefined' ? inspDet : '', dash: document.body.classList.contains('hm-dash'), y: window.scrollY })); } catch (e) {}
-    location.reload();
+    if (!upSafe()) { if (!upApply._shown) { upApply._shown = 1; updShow('새 버전이 준비됐습니다 — 작업이 끝나면 자동 적용', '지금 적용', window.updNow); } setTimeout(upApply, 3000); return; }
+    upGo();
   };
   let hadCtl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtl) { hadCtl = true; return; } if (!upPending) { upPending = true; upApply(); } });
@@ -7049,11 +7071,12 @@ try {
     const t0 = Date.now(), tick = () => {
       if (typeof boot === 'undefined' || !boot) { if (Date.now() - t0 < 15000) setTimeout(tick, 200); return; }
       try { if (rs.v) go(rs.v, rs.dash ? { dash: 1 } : undefined); if (rs.det) inspOpen(rs.det); setTimeout(() => window.scrollTo(0, rs.y || 0), 50); } catch (e) {}
+      if (rs.from !== window.APP_VER) updShow(`새 버전으로 업데이트됐습니다 · ${window.APP_NOTE || window.APP_VER}`, '확인', () => { $('#updBar').hidden = true; }, 10000);
     };
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261129-1902';
+window.APP_VER = '20261129-1931';
 </script>
 </body>
 </html>
