@@ -1045,7 +1045,7 @@ body,input,select,textarea,button{font-family:"Pretendard Variable",Pretendard,-
   .btn{border-radius:14px;min-height:50px}
   .btn.sm{min-height:40px;border-radius:12px}
   .btn.xs{border-radius:10px}
-  body[data-pg="home"]:not(.hm-dash) .hm>:not(.hm4){display:none}
+  body[data-pg="home"]:not(.hm-dash) .hm>:not(.hm4):not(#dwgBox){display:none}
   body[data-pg="home"].hm-dash .hm4{display:none!important}
   body[data-pg="home"] .hm-hero{margin-top:0}
   .hm4{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -1292,6 +1292,44 @@ body,input,select,textarea,button{font-family:"Pretendard Variable",Pretendard,-
 body>#dupAsk{display:none}
 #bshB #dupAsk .dup-m{font-size:16px;color:#4E5968;margin:0 0 20px;line-height:1.5}#bshB #dupAsk .dup-m b{color:#191F28}
 #bshB #dupAsk .dup-b{display:flex;gap:8px}#bshB #dupAsk .dup-b .btn{flex:1;min-height:52px}
+
+/* ==== 도면 (11/30) ==== */
+.dwg-box{padding:20px;border-radius:20px;margin-top:12px}
+.dwg-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.dwg-h b{font-size:19px;font-weight:700;color:var(--ink)}
+.dwg-h button{border:0;background:#E8F3FF;color:#3182F6;font:inherit;font-size:14px;font-weight:600;border-radius:10px;min-height:36px;padding:0 12px;cursor:pointer}
+.dwg-cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px 12px;padding:0 20px}
+.dwg-cats::-webkit-scrollbar{display:none}
+.dwg-cats button{flex:0 0 auto;height:36px;padding:0 14px;border:0;border-radius:18px;background:#F2F4F6;color:#4E5968;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.dwg-cats button.on{background:#191F28;color:#fff}.dwg-cats em{font-style:normal;opacity:.6;margin-left:2px}
+.dwg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.dwg-t{display:flex;flex-direction:column;gap:4px;border:0;background:none;padding:0;text-align:left;font:inherit;cursor:pointer;min-width:0}
+.dwg-im{display:block;aspect-ratio:4/3;border-radius:12px;background:#F2F4F6;overflow:hidden;border:1px solid #E5E8EB}
+.dwg-im img{width:100%;height:100%;object-fit:contain;background:#fff}
+.dwg-t b{font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dwg-t small{font-size:12px;color:#8B95A1}
+.dwg-empty{grid-column:1/-1;margin:0;padding:20px 0;text-align:center;color:#8B95A1;font-size:14px}
+.dwgv{position:fixed;inset:0;z-index:75;background:#fff;display:flex;flex-direction:column}
+.dwgv[hidden]{display:none}
+.dwgv-top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid #F2F4F6}
+.dwgv-top button{border:0;background:#F2F4F6;color:#191F28;border-radius:12px;width:40px;height:40px;font:inherit;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
+.dwgv-t{flex:1;min-width:0}.dwgv-t b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dwgv-t small{font-size:12px;color:#8B95A1}
+.dwgv-body{flex:1;overflow:auto;background:#F2F4F6;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;display:flex;align-items:center}
+.dwgv-body.zm{display:block}
+.dwgv-body img{width:100%;max-width:none!important;flex:0 0 auto;height:auto;display:block;margin:auto;background:#fff;user-select:none;-webkit-user-select:none}
+.dwgv-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-top:1px solid #F2F4F6}
+.dwgv-nav[hidden]{display:none}
+.dwgv-nav button{border:0;background:#F2F4F6;border-radius:12px;min-height:44px;padding:0 16px;font:inherit;font-size:15px;font-weight:600;color:#191F28;cursor:pointer}
+.dwgv-nav button:disabled{opacity:.35}
+.dwgv-nav span{font-size:15px;font-weight:600;color:#4E5968}
+.dwgv-act{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #F2F4F6;font-size:14px;color:#4E5968}
+.dwgv-act[hidden]{display:none}
+.dwgv-act label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+@media (max-width:1023px){ .toast{bottom:calc(92px + env(safe-area-inset-bottom))!important} }
+.dwgv-act select{min-height:40px;border:1px solid #E5E8EB;border-radius:10px;padding:0 10px;font:inherit;margin-left:6px;background:#fff}
+.dwgv-act button{border:0;background:none;color:#F04452;font:inherit;font-weight:600;min-height:40px;padding:0 8px;cursor:pointer}
+body.dwg-on .fab{display:none!important}
+@media (min-width:1024px){ .dwgv{inset:40px;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.25)} }
 </style>
 </head>
 <body>
@@ -1378,6 +1416,12 @@ body>#dupAsk{display:none}
             <button onclick="hmShoot()"><span>현장사진</span><svg class="ic"><use href="#i-camera"/></svg></button>
             <button onclick="go('spec')"><span>현장제원</span><svg class="ic"><use href="#i-ruler"/></svg></button>
             <button onclick="$('#sgLink').click()"><span>현장시험</span><svg class="ic"><use href="#i-gauge"/></svg></button>
+          </div>
+          <div class="card dwg-box" id="dwgBox" hidden>
+            <div class="dwg-h"><b>도면</b><button onclick="$('#dwgFile').click()">＋ 올리기</button></div>
+            <div class="dwg-cats" id="dwgCats"></div>
+            <div class="dwg-grid" id="dwgGrid"></div>
+            <input type="file" id="dwgFile" accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg" multiple hidden onchange="dwgUpload(this)">
           </div>
           <div class="card hm-hero" id="dHero"></div>
           <div class="hm-act">
@@ -1547,7 +1591,7 @@ body>#dupAsk{display:none}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261129-2308 · 2026-11-29 Q</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261130-0818 · 2026-11-30 R</b></div>
       </section>
     </main>
   </div>
@@ -1562,6 +1606,13 @@ body>#dupAsk{display:none}
   </nav>
 </div>
 
+<div class="dwgv" id="dwgV" hidden>
+  <div class="dwgv-top"><button class="dwgv-x" onclick="dwgClose()" aria-label="닫기"><svg class="ic"><use href="#i-back"/></svg></button><div class="dwgv-t"><b id="dwgVT"></b><small id="dwgVS"></small></div>
+    <button class="dwgv-z" onclick="dwgZoom((DWG.v||{z:1}).z/1.5)" aria-label="축소">－</button><button class="dwgv-z" onclick="dwgZoom((DWG.v||{z:1}).z*1.5)" aria-label="확대">＋</button></div>
+  <div class="dwgv-body" id="dwgVB"><img id="dwgVI" alt=""></div>
+  <div class="dwgv-nav" id="dwgVNav"><button id="dwgVPrev" onclick="dwgGo(-1)">‹ 이전 쪽</button><span id="dwgVN"></span><button id="dwgVNext" onclick="dwgGo(1)">다음 쪽 ›</button></div>
+  <div class="dwgv-act" id="dwgVAct" hidden><label>공종 <select id="dwgVCat" onchange="dwgSetCat(this.value)"></select></label><button onclick="dwgDel()">지우기</button></div>
+</div>
 <div class="updbar" id="updBar" hidden><span id="updT"></span><button id="updB"></button></div>
 <button class="fab" id="fab" aria-label="사진 촬영" onclick="fabShoot()"><svg class="ic"><use href="#i-camera"/></svg></button>
 <!-- 공통 Bottom Sheet (휴대폰): 기존 입력·필터 요소를 그대로 옮겨 와 보여 주고, 닫으면 제자리로 -->
@@ -2513,6 +2564,184 @@ function fltLabels() {
   if ($('#hmInfoV')) $('#hmInfoV').textContent = [d ? d.slice(5).replace('-', '/') : '', w && w !== '-' ? w : ''].filter(Boolean).join(' · ') || '설정';
 }
 setTimeout(() => ['renderShot', 'renderChips', 'renderSpList', 'renderCats'].forEach(n => { const f = window[n]; if (typeof f === 'function') window[n] = function () { const r = f.apply(this, arguments); try { fltLabels(); } catch (e) {} return r; }; }), 0);
+/* ===================== 도면 (11/30) =====================
+ * 현장·공종별 도면 보기·올리기. 홈 4칸 아래 「도면」 칸 → 누르면 전체 화면(두 손가락 확대·두 번 탭 확대).
+ * PDF는 올릴 때만 PDF 읽는 도구(pdf.js)를 불러와 쪽마다 이미지로 바꿔 올리고, 원본 PDF도 같은 폴더에 보관.
+ * 목록·파일은 서버(시트 「도면」·용역 폴더/도면) — 다른 점검자·PC와 공유, 30초마다 새로 확인. 본 도면은 이 기기에도 보관(오프라인). */
+const DWG = { code: '', stamp: '', list: [], cat: '', big: {}, th: {}, v: null };
+const dwgDocs = () => { const m = {}; DWG.list.forEach(d => { const k = d.grp || d.id; (m[k] = m[k] || []).push(d); });
+  return Object.values(m).map(ps => ps.sort((a, b) => a.page - b.page)).sort((a, b) => String(b[0].at).localeCompare(String(a[0].at))); };
+function dwgCatList() {
+  const s = new Set(svcInsp(state.svc).map(r => inspCat(r.item)).filter(c => c && c !== '기타 점검'));
+  DWG.list.forEach(d => s.add(d.cat)); s.add('공통'); return [...s];
+}
+function dwgPickCat() {
+  const cs = dwgCatList(); if (DWG.cat && cs.includes(DWG.cat)) return;
+  const nx = typeof nextInsp === 'function' && nextInsp(), sel = state.sel[0];
+  DWG.cat = (nx && inspCat(nx.item)) || (sel && inspCat(sel.item)) || (DWG.list[0] && DWG.list[0].cat) || cs[0] || '공통';
+  if (!cs.includes(DWG.cat)) DWG.cat = cs[0] || '공통';
+}
+async function dwgLoad(force) {
+  if (!state.svc || !$('#dwgBox')) return;
+  if (DWG.code !== state.svc) {
+    Object.assign(DWG, { code: state.svc, stamp: '', list: [], cat: '' });
+    try { const c = await KV.cget('dwgL:' + state.svc); if (c && DWG.code === state.svc && !DWG.list.length) DWG.list = c; } catch (e) {}
+    dwgRender();
+  }
+  const code = state.svc;
+  try {
+    const r = await run('listDwg', code, force ? '' : DWG.stamp);
+    if (code !== state.svc) return;
+    if (r && !r.same) { DWG.list = r.list || []; DWG.stamp = r.stamp; KV.cset('dwgL:' + code, DWG.list); }
+  } catch (e) { DWG.off = /알 수 없는 요청/.test(errMsg(e)) ? 'old' : 'net'; }
+  dwgRender();
+}
+function dwgRender() {
+  const box = $('#dwgBox'); if (!box) return;
+  if (!state.svc) { box.hidden = true; return; } box.hidden = false;
+  dwgPickCat();
+  $('#dwgCats').innerHTML = dwgCatList().map(c => { const n = dwgDocs().filter(ps => ps[0].cat === c).length;
+    return `<button class="${c === DWG.cat ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}${n ? ` <em>${n}</em>` : ''}</button>`; }).join('');
+  const docs = dwgDocs().filter(ps => ps[0].cat === DWG.cat);
+  $('#dwgGrid').innerHTML = docs.length ? docs.map(ps => { const d = ps[0];
+    return `<button class="dwg-t" data-g="${esc(d.grp || d.id)}"><span class="dwg-im" data-f="${esc(d.file)}">${DWG.th[d.file] ? `<img src="${DWG.th[d.file]}" alt="">` : ''}</span><b>${esc(d.title)}</b><small>${ps.length > 1 ? ps.length + '쪽 · ' : ''}${esc(d.by)}</small></button>`; }).join('')
+    : `<p class="dwg-empty">${DWG.off === 'old' ? '도면 기능은 새 Code.gs를 붙여 넣은 뒤 쓸 수 있습니다' : `「${esc(DWG.cat)}」 도면이 없습니다 · PDF·PNG·JPG로 올려 주세요`}</p>`;
+  docs.forEach(ps => dwgThumb(ps[0].file));
+}
+async function dwgImg(file) {
+  if (DWG.big[file]) return DWG.big[file];
+  try { const c = await KV.cget('dwg:' + file); if (c) return (DWG.big[file] = c); } catch (e) {}
+  const d = await run('getPhoto', file); DWG.big[file] = d; try { KV.cset('dwg:' + file, d); } catch (e) {} return d;
+}
+async function dwgThumb(file) {
+  if (DWG.th[file] || dwgThumb[file]) return; dwgThumb[file] = 1;
+  try {
+    let t = null; try { t = await KV.cget('dwgT:' + file); } catch (e) {}
+    if (!t) { const src = await dwgImg(file); t = await new Promise(res => { const im = new Image(); im.onload = () => { const k = Math.min(1, 480 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .8)); }; im.onerror = () => res(null); im.src = src; });
+      if (t) KV.cset('dwgT:' + file, t); }
+    if (t) { DWG.th[file] = t; document.querySelectorAll(`#dwgGrid .dwg-im[data-f="${CSS.escape(file)}"]`).forEach(e => { e.innerHTML = `<img src="${t}" alt="">`; }); }
+  } catch (e) {} finally { delete dwgThumb[file]; }
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('#dwgCats [data-c]'); if (c) { DWG.cat = c.dataset.c; dwgRender(); return; }
+  const t = e.target.closest('#dwgGrid .dwg-t'); if (t) dwgOpen(t.dataset.g, 0);
+});
+/* ---- 보기 (전체 화면) ---- */
+function dwgOpen(g, i) {
+  const ps = dwgDocs().find(p => (p[0].grp || p[0].id) === g); if (!ps) return;
+  DWG.v = { g, ps, i: Math.max(0, Math.min(i, ps.length - 1)), z: 1 };
+  $('#dwgV').hidden = false; document.body.classList.add('dwg-on');
+  if (!GAS) try { history.pushState({ v: curView, dwg: 1 }, ''); } catch (e) {}
+  dwgShow();
+}
+async function dwgShow() {
+  const v = DWG.v; if (!v) return; const d = v.ps[v.i];
+  $('#dwgVT').textContent = d.title; $('#dwgVS').textContent = `${d.cat} · ${d.by} · ${String(d.at).slice(5, 10).replace('-', '/')}`;
+  $('#dwgVN').textContent = v.ps.length > 1 ? `${v.i + 1} / ${v.ps.length}` : '';
+  $('#dwgVPrev').disabled = v.i <= 0; $('#dwgVNext').disabled = v.i >= v.ps.length - 1; $('#dwgVNav').hidden = v.ps.length < 2;
+  const can = d.by === me() || isAdmin(); $('#dwgVAct').hidden = !can;
+  if (can) $('#dwgVCat').innerHTML = dwgCatList().map(c => `<option ${c === d.cat ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  const im = $('#dwgVI'); im.src = DWG.th[d.file] || ''; v.z = 1; dwgZoom(1);
+  try { const src = await dwgImg(d.file); if (DWG.v === v && v.ps[v.i] === d) im.src = src; } catch (e) { toast('도면을 불러오지 못했습니다 · ' + errMsg(e)); }
+}
+function dwgGo(k) { const v = DWG.v; if (!v) return; const i = v.i + k; if (i < 0 || i >= v.ps.length) return; v.i = i; dwgShow(); }
+function dwgClose(fromPop) {
+  if (!DWG.v) return; DWG.v = null; $('#dwgV').hidden = true; document.body.classList.remove('dwg-on');
+  if (!fromPop && !GAS && history.state && history.state.dwg) history.back();
+}
+window.addEventListener('popstate', () => { if (DWG.v) dwgClose(true); });
+/** 확대: 이미지 폭을 화면의 z배로, 기준점이 손가락 위치에 머물게 */
+function dwgZoom(z, cx, cy) {
+  const B = $('#dwgVB'), im = $('#dwgVI'), v = DWG.v || { z: 1 };
+  z = Math.max(1, Math.min(6, z));
+  const r = B.getBoundingClientRect(), px = cx == null ? r.width / 2 : cx - r.left, py = cy == null ? r.height / 2 : cy - r.top;
+  const fx = (B.scrollLeft + px) / (B.scrollWidth || 1), fy = (B.scrollTop + py) / (B.scrollHeight || 1);
+  v.z = z; im.style.width = (z * 100) + '%'; B.classList.toggle('zm', z > 1.01);
+  B.scrollLeft = fx * B.scrollWidth - px; B.scrollTop = fy * B.scrollHeight - py;
+}
+(() => {
+  let p0 = null, lastTap = 0;
+  const B = () => $('#dwgVB');
+  document.addEventListener('touchstart', e => {
+    if (!DWG.v || !e.target.closest('#dwgVB')) return;
+    if (e.touches.length === 2) { const [a, b] = e.touches; p0 = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, z: DWG.v.z, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; e.preventDefault(); }
+    else if (e.touches.length === 1) { const t = Date.now(); if (t - lastTap < 300) { const x = e.touches[0]; dwgZoom(DWG.v.z > 1.2 ? 1 : 2.5, x.clientX, x.clientY); e.preventDefault(); lastTap = 0; } else lastTap = t; }
+  }, { passive: false });
+  document.addEventListener('touchmove', e => {
+    if (!p0 || !DWG.v || e.touches.length !== 2) return;
+    const [a, b] = e.touches; dwgZoom(p0.z * (Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / p0.d), p0.x, p0.y); e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('touchend', e => { if (e.touches.length < 2) p0 = null; });
+  document.addEventListener('wheel', e => { if (!DWG.v || !e.target.closest('#dwgVB') || !e.ctrlKey) return; e.preventDefault(); dwgZoom(DWG.v.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
+  document.addEventListener('dblclick', e => { if (DWG.v && e.target.closest('#dwgVB')) dwgZoom(DWG.v.z > 1.2 ? 1 : 2.5, e.clientX, e.clientY); });
+})();
+async function dwgSetCat(cat) {
+  const d = DWG.v && DWG.v.ps[0]; if (!d || cat === d.cat) return;
+  try { busy('공종 바꾸는 중...'); await run('dwgOp', { op: 'cat', id: d.id, cat, user: me(), pin: adminPin }); DWG.cat = cat; toast(`「${cat}」(으)로 옮겼습니다`); dwgClose(); await dwgLoad(true); }
+  catch (e) { toast(errMsg(e)); } finally { busy(false); }
+}
+async function dwgDel() {
+  const d = DWG.v && DWG.v.ps[0]; if (!d) return;
+  if (!confirm(`「${d.title}」 도면을 지울까요?${DWG.v.ps.length > 1 ? ` (${DWG.v.ps.length}쪽 모두)` : ''}`)) return;
+  try { busy('지우는 중...'); await run('dwgOp', { op: 'del', id: d.id, user: me(), pin: adminPin }); toast('지웠습니다'); dwgClose(); await dwgLoad(true); }
+  catch (e) { toast(errMsg(e)); } finally { busy(false); }
+}
+/* ---- 올리기 ---- */
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function pdfLib() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js';
+    s.onload = () => { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; res(window.pdfjsLib); } catch (e) { rej(e); } };
+    s.onerror = () => rej(new Error('PDF 읽는 도구를 불러오지 못했습니다 (인터넷 연결 확인)')); document.head.appendChild(s); });
+}
+const b64of = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+const toJpeg = (src, max, q) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error('이미지 변환 실패')), 'image/jpeg', q); };
+  im.onerror = () => rej(new Error('이미지를 읽지 못했습니다')); im.src = src; });
+async function dwgSend(blob, meta) {
+  const b64 = await b64of(blob), CH = 3 * 1024 * 1024, n = Math.max(1, Math.ceil(b64.length / CH));
+  const job = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  let r = null;
+  for (let i = 0; i < n; i++) r = await run('dwgPart', Object.assign({ job, i, n, data: b64.slice(i * CH, (i + 1) * CH), code: state.svc, cat: DWG.cat, user: me() }, meta));
+  return r;
+}
+async function dwgUpload(input) {
+  const files = [...(input.files || [])]; input.value = '';
+  if (!files.length || !needSvc()) return;
+  if (DWG.off === 'old') { toast('도면 기능은 새 Code.gs를 붙여 넣은 뒤 쓸 수 있습니다'); return; }
+  dwgPickCat(); let done = 0;
+  try {
+    for (const f of files) {
+      const title = f.name.replace(/\.(pdf|png|jpe?g)$/i, '') || '도면';
+      if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) {
+        busy(`PDF 여는 중... (${title})`);
+        const lib = await pdfLib(), pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+        busy(`원본 PDF 올리는 중... (${title})`);
+        const o = await dwgSend(f, { orig: 1, mime: 'application/pdf', name: f.name, title });
+        for (let p = 1; p <= pdf.numPages; p++) {
+          busy(`${title} · ${p}/${pdf.numPages}쪽 이미지로 바꿔 올리는 중...`);
+          const pg = await pdf.getPage(p), v1 = pg.getViewport({ scale: 1 }), sc = Math.min(4, 3000 / Math.max(v1.width, v1.height));
+          const vp = pg.getViewport({ scale: sc }), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+          await pg.render({ canvasContext: g, viewport: vp }).promise;
+          const jb = await new Promise(res => c.toBlob(res, 'image/jpeg', .85)); c.width = c.height = 0;
+          await dwgSend(jb, { mime: 'image/jpeg', title, page: p, grp: o.file, name: `${title}_${p}쪽.jpg` });
+        }
+      } else if (/^image\/(png|jpe?g)$/i.test(f.type) || /\.(png|jpe?g)$/i.test(f.name)) {
+        busy(`도면 올리는 중... (${title})`);
+        let b = f, mime = /png/i.test(f.type || f.name) ? 'image/png' : 'image/jpeg';
+        if (f.size > 6 * 1024 * 1024) { b = await toJpeg(URL.createObjectURL(f), 4000, .88); mime = 'image/jpeg'; }   // 너무 크면 줄여서
+        await dwgSend(b, { mime, title, name: f.name });
+      } else { toast(`${f.name}: PDF·PNG·JPG만 올릴 수 있습니다`); continue; }
+      done++;
+    }
+    if (done) toast(`「${DWG.cat}」 도면 ${done}개를 올렸습니다`);
+  } catch (e) { toast('도면 올리기 실패 · ' + errMsg(e)); }
+  finally { busy(false); dwgLoad(true); }
+}
+setInterval(() => { if (curView === 'home' && document.visibilityState === 'visible' && !DWG.v) dwgLoad(); }, 30000);
+
 /** 휴대폰 점검항목: 목록(카드) ↔ 한 회차 화면 전환 — 선택(state.sel)·저장 흐름은 그대로 */
 var inspDet = '';
 function inspOpen(item) {
@@ -2531,7 +2760,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '진행 중 = 점검일 넣은 회차';
+window.APP_NOTE = '도면 보기·올리기';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -2554,7 +2783,7 @@ function sgBack() {
 }
 function hdrSite() { const e = $('#hdrSite'); if (!e) return; const s = state.svc && (boot && boot.svc || []).find(x => x.code === state.svc); e.textContent = s ? s.name : '현장을 선택하세요'; }
 function onSvcChange(v) {
-  setTimeout(hdrSite, 0);
+  setTimeout(hdrSite, 0); setTimeout(() => { if (curView === 'home') dwgLoad(); }, 0);
   if (v === state.svc) return;
   state.svc = v; state.sel = [];
   if (v) { const r = (lsGet(LS_RECENT) || []).filter(x => x !== v); r.unshift(v); lsSet(LS_RECENT, r.slice(0, 6)); }
@@ -3767,6 +3996,7 @@ function go(v, opt) {
   }
   if (inspDet) inspExit(true);
   curView = v; hdrSite(); bsClose(true); setTimeout(fltLabels, 0);
+  if (v === 'home') setTimeout(() => dwgLoad(), 0);
   document.body.classList.toggle('hm-dash', !!(opt && opt.dash) && v === 'home');   // 휴대폰: 메뉴 「대시보드」는 예전 홈(일정·현황), 기본 홈은 4칸
   document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.dataset.v === v));
   document.querySelectorAll('#sideNav [data-v], #bNav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
@@ -7115,7 +7345,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261129-2308';
+window.APP_VER = '20261130-0818';
 </script>
 </body>
 </html>
