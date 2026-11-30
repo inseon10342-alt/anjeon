@@ -1591,7 +1591,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261130-0927 · 2026-11-30 V</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261130-0931 · 2026-11-30 W</b></div>
       </section>
     </main>
   </div>
@@ -2568,7 +2568,11 @@ setTimeout(() => ['renderShot', 'renderChips', 'renderSpList', 'renderCats'].for
  * 보고서 「합벽가설구조물을 사용하는 건설공사 개요」 표: [높이 · 콘크리트 타설높이 · 설치간격 · 비고] + [자재 · 제원 · 비고]
  * 값은 이 현장의 합벽지지대 제원에서: 높이·타설·간격 항목 → 위 표, 나머지 항목 = 자재(이름 → 제원)
  * 비고: 그 항목에 직접 적은 비고만 (11/30: 현장 실측 자동 기입은 뺌 — 특이사항은 직접) */
-const HB_TOP = [['높이', /^(합벽지지대 ?높이|높이|설치 ?높이)$/], ['타설', /타설 ?높이/], ['간격', /^(설치 ?간격|간격)$/]];
+// 위 칸: 이름에 괄호·띄어쓰기가 달라도 찾음 (예: 「설치간격 (C.T.C)」 「합벽지지대 설치 간격」) — 앵커·브레이싱 간격, 최대·본체 높이는 제외
+const HB_LB = l => String(l || '').replace(/\(.*?\)/g, '').replace(/\s+/g, '');
+const HB_TOP = [['높이', l => /높이/.test(l) && !/타설|최대|본체|연장|모델|단|하부|상부/.test(l)],
+  ['타설', l => /타설높이|타설고/.test(l)],
+  ['간격', l => /간격/.test(l) && !/앵커|볼트|브레이싱|수평|수직|경사|단간격/.test(l)]];
 // 자재 줄은 「부재」만: 치수·하중·제품·모델 같은 항목과 숫자+단위만 있는 값은 뺌 (구조검토서에서 붙여 넣은 많은 항목 정리)
 const HB_NOT_MAT = /높이|폭|거리|두께|깊이|길이|간격|인장|하중|강도|속도|제품|모델|수량|개수|중량|면적|각도|타설/;
 const HB_NUM_ONLY = /^[\d.,]+\s*(mm|cm|m|kN|kN\/m|ton|t|MPa|m\/hr|°|EA|개)?$/i;
@@ -2579,7 +2583,7 @@ function hbRows(s) {
   const top = { 높이: [], 타설: [], 간격: [] }, mats = [];
   (s.items || []).forEach(it => {
     const v = hbVal(it), lb = String(it.label || '').trim(); if (!v) return;
-    const t = HB_TOP.find(([, re]) => re.test(lb));
+    const t = HB_TOP.find(([, f]) => f(HB_LB(lb)));
     if (t) { const x = t[0] === '타설' && /\d차/.test(lb) ? `${lb.match(/\d차/)[0]} ${v}` : v; if (!top[t[0]].includes(x)) top[t[0]].push(x); return; }
     if (HB_NOT_MAT.test(lb) || HB_NUM_ONLY.test(v)) return;
     mats.push({ lb, name: lb.replace(/\s+\d+$/, ''), spec: v, note: String(it.note || '').trim() });
@@ -2829,7 +2833,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '제원표: 주요 자재만';
+window.APP_NOTE = '제원표: 설치간격 이름 달라도 들어감';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -7421,7 +7425,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261130-0927';
+window.APP_VER = '20261130-0931';
 </script>
 </body>
 </html>
