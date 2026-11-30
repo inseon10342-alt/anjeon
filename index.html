@@ -1591,7 +1591,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261130-1115 · 2026-11-30 AB</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261130-1127 · 2026-11-30 AC</b></div>
       </section>
     </main>
   </div>
@@ -2099,7 +2099,9 @@ body.dwg-on .fab{display:none!important}
 const PRE_USER = (new URLSearchParams(location.search).get("u") || ""), APP_URL = "";   // 주소의 ?u=이름 · 웹 앱 주소
 const BOOT_INIT = null;                                  // 화면과 함께 받은 이름 목록·용역 정보
 const LS_KEY = 'yutoApp.draft.v3', LS_BOOT = 'yutoApp.boot.v2', LS_INSP = 'yutoApp.inspector', LS_SRV = 'yutoApp.srv.';
-const POLL_MS = 10000, MAX_UPLOADS = 3;     // 다른 사람 변경은 10초 안에 반영
+const POLL_MS = 10000, MAX_UPLOADS = 4;     // 11/30: 동시 업로드 3 → 4
+let listAt = 0;                              // 서버 목록을 마지막으로 받은 때 (방금 받았으면 중복 확인을 서버에 다시 묻지 않음)
+const listFresh = (ms = 15000) => Date.now() - listAt < ms;     // 다른 사람 변경은 10초 안에 반영
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
@@ -2457,7 +2459,7 @@ const surveysOf = (insp, type) => (srv.surveys || []).filter(s => s.insp === ins
 function refreshList(force) {
   if (!state.svc) return Promise.resolve();
   const code = state.svc;
-  return run('listItems', code, force ? '' : srv.stamp).then(r => applyList(code, r)).catch(() => {});
+  return run('listItems', code, force ? '' : srv.stamp).then(r => { if (code === state.svc) listAt = Date.now(); applyList(code, r); }).catch(() => {});
 }
 function applyList(code, r) {
     if (!r || code !== state.svc || r.same) return;
@@ -2960,7 +2962,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '보고서 검토 문단 머리표 □ → •';
+window.APP_NOTE = '사진 올리기 더 빠르게';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -3522,8 +3524,10 @@ async function handlePicked(g, file, idx) {
   const dups = [];
   if (allPh(edit).some(p => p.hash === hash)) dups.push({ insp: edit.insp, text: '지금 입력 중인 다른 사진', by: me(), at: '' });
   srv.items.forEach(o => { if (SLOTS.some(s => o[s + 'Hash'] === hash)) dups.push({ id: o.id, insp: o.insp, text: o.kind === '현황' ? o.caption : o.issue, by: o.by, at: o.at }); });
-  if (navigator.onLine) try {
-    (await run('checkDuplicate', state.svc, hash)).forEach(d => { if (!dups.some(x => x.id && x.id === d.id)) dups.push(d); });
+  // 서버 중복 확인: 방금(15초 안) 받은 목록이 있으면 생략, 아니면 최대 1.5초만 기다림 (느린 서버에 사진 저장이 묶이지 않게)
+  if (navigator.onLine && !listFresh()) try {
+    const sd = await Promise.race([run('checkDuplicate', state.svc, hash), new Promise(r => setTimeout(() => r(null), 1500))]);
+    (sd || []).forEach(d => { if (!dups.some(x => x.id && x.id === d.id)) dups.push(d); });
   } catch (e) { /* 오프라인이면 받아 둔 목록만으로 확인 */ }
   if (edit) edit._checking = null;
   if (dups.length) {
@@ -5367,14 +5371,15 @@ async function shotQuickFile(input) {
   const fromCam = input.id === 'shotCam';
   if (!q || !files.length || !shot.insp) return;
   if (edit) { toast('열려 있는 편집 화면을 먼저 닫아 주세요'); return; }
-  if (shot.okDup !== q.t) {
-    try { if (navigator.onLine !== false) await Promise.race([refreshList(), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  // 같은 캡션 동시 촬영 확인: 서버 목록 받기를 지금 시작 → 사진 처리와 동시에 진행 → 저장 직전에 확인 (기다림 최소)
+  const fresh = shot.okDup !== q.t && navigator.onLine !== false ? Promise.race([refreshList().catch(() => {}), new Promise(r => setTimeout(r, 2500))]) : null;
+  const dupOk = async () => {
+    if (!fresh) return true; await fresh;
     const others = itemsOf(shot.insp).filter(o => o.kind === '현황' && o.by && o.by !== me() && shotSameCap(o.caption, q.t));
-    if (others.length) {
-      if (!(await dupAsk(q.t, [...new Set(others.map(o => o.by))].join(', '), others.length))) { try { renderShot(); } catch (e) {} return; }
-      shot.okDup = q.t;
-    }
-  }
+    if (!others.length) return true;
+    if (!(await dupAsk(q.t, [...new Set(others.map(o => o.by))].join(', '), others.length))) return false;
+    shot.okDup = q.t; return true;
+  };
   document.body.classList.add('shot-quiet');
   let saved = 0;
   try {
@@ -5388,6 +5393,8 @@ async function shotQuickFile(input) {
       await onFile('b', { files: [f], value: '' });
       if (edit !== e0) return;
       if (!e0.ph.b.length) { closeEdit(true); continue; }          // 같은 사진이라 안 올리기로 한 경우 등
+      if (saved === 0 && !(await dupOk())) { if (edit === e0) closeEdit(true); document.body.classList.remove('shot-quiet'); try { renderShot(); } catch (e) {} return; }
+      if (edit !== e0) return;
       saveEdit();
       for (let k = 0; k < 600 && edit === e0 && e0._saving; k++) await new Promise(r => setTimeout(r, 50));
       if (edit === e0) { document.body.classList.remove('shot-quiet'); return; }   // 저장 실패: 편집 화면을 보여 줌
@@ -7603,7 +7610,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261130-1115';
+window.APP_VER = '20261130-1127';
 </script>
 </body>
 </html>
