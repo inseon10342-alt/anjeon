@@ -1591,7 +1591,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261130-1145 · 2026-11-30 AD</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261130-1146 · 2026-11-30 AE</b></div>
       </section>
     </main>
   </div>
@@ -2962,7 +2962,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '사진대지에 SS275·고재 표기 뺌';
+window.APP_NOTE = '규격 확인 중복 오류 수정 · 규격은 사이즈만';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -5145,15 +5145,27 @@ const capTidy = t => String(t || '')
   .replace(/\s*\(\s*(?:SS|SM|SHP|SRT|STK|SKK|SPSR|SWS|SN|HSB|SHN)\s*\d{3}[A-Z]*\s*\)/gi, '').replace(/[\s,/]*\b(?:SS|SM|SHP|SRT|STK|SKK|SPSR|SWS|SN|HSB|SHN)\s*\d{3}[A-Z]*\b/gi, '')
   .replace(/\s*\(\s*(?:고재|신재|중고재?)\s*\)/g, '').replace(/[\s,/]*(?:고재|신재|중고재?)/g, '')
   .replace(/\(\s*\)/g, '').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s{2,}/g, ' ').trim();
-function capSheet(c, insp) { return capTidy(capSheet0(c, insp)); }
+/** 끝의 괄호 덩어리(안에 괄호가 또 있어도) 떼기: 「…규격 확인 (H-300 (SS275))」 → [「…규격 확인」, 「H-300 (SS275)」] */
+function capTail(c) {
+  c = String(c || '').trim(); if (!c.endsWith(')')) return [c, ''];
+  let d = 0; for (let i = c.length - 1; i >= 0; i--) { if (c[i] === ')') d++; else if (c[i] === '(' && --d === 0) return [c.slice(0, i).trim(), c.slice(i + 1, -1).trim()]; }
+  return [c, ''];
+}
+/** 규격 괄호 안은 규격만: 「STRUT H-300×300×10×15 (SS275, 고재)」 → 「H-300×300×10×15」 */
+const sizeOnly = v => { const m = String(v || '').match(HM_SPEC_RE); return m ? m[0].trim() : String(v || '').trim(); };
+function capSheet(c, insp) {
+  let r = capSheet0(c, insp);
+  const [h, t] = capTail(r); if (t && /규격 확인$/.test(h)) r = `${h} (${sizeOnly(t)})`;
+  return capTidy(r);
+}
 function capSheet0(c, insp) {
   c = String(c || '').trim(); if (!c) return c;
   const nk = t => String(t || '').replace(/[\s.·]/g, '').toUpperCase();
   if (!capSheet.rev) { capSheet.rev = {}; Object.entries(SHOT_ALIAS).forEach(([nw, olds]) => olds.forEach(o => { capSheet.rev[nk(o)] = nw; })); }
   const ENDS = /(상태|확인|측정|현황|전경|점검|실시|여부|교육|관리|조치|흔적|누수|유출|침하|균열|시험|계측|일지|판|도로|구간|모습|작업)$/;
   const MEMBER = /띠장|WALE|버팀보|STRUT|엄지말뚝|H-?PILE|중간말뚝|POST ?PILE|SIDE ?PILE|주형보|사보강|RAKER|레이커|코너|CORNER|브래킷|브라켓|BRACKET|CAP ?BEAM|스티프너|STIFFENER|잭|JACK|수직재|수평재|경사재|대각재|가새|앵커|앙카|토류판|H-?BEAM|파이프|PIPE/i;
-  const raw = c.replace(/\s*\([^)]*\)\s*$/, '');
-  if (!ENDS.test(raw) && !/C\.?I\.?P/i.test(c) && MEMBER.test(c)) {      // 부재 이름만 → 「○○ 규격 확인 (사이즈)」 (11/30)
+  const raw = capTail(c)[0];
+  if (!ENDS.test(raw) && !/C\.?I\.?P/i.test(c) && !/규격 확인/.test(c) && MEMBER.test(c)) {      // 부재 이름만 → 「○○ 규격 확인 (사이즈)」 (11/30)
     let nm = (capSheet.rev[nk(c)] || c).replace(/\s*설치상태$/, '').trim();
     const cap = nm + ' 규격 확인', v = capSize(nm, insp);
     return v ? `${cap} (${v})` : cap;
@@ -5161,11 +5173,11 @@ function capSheet0(c, insp) {
   const al = capSheet.rev[nk(c)]; if (al) c = al;
   const isCip = /C\.?I\.?P/i.test(c);
   if (isCip && /설치상태$/.test(c) && /벽체/.test(c)) c = c.replace(/설치상태$/, '시공상태');        // C.I.P 벽체는 「시공상태」
-  const base = c.replace(/\s*\([^)]*\)\s*$/, '');
+  const base = capTail(c)[0];
   if (/설치$/.test(base)) c = c.replace(/설치(\s*\([^)]*\))?$/, '설치상태$1');                       // 「계측기 설치」 → 「계측기 설치상태」
   else if (!/(상태|확인|측정|현황|전경|점검|실시|여부|교육|관리|조치|흔적|누수|유출|침하|균열|시험|계측|일지|판|도로|구간|모습|작업|비치|게시|부착|배치|보관|운영|표시)$/.test(base) && !/전경/.test(c))
     c = c + (isCip ? ' 시공상태' : ' 설치상태');
-  if (/규격 확인$/.test(c)) { const v = capSize(c.replace(/\s*규격 확인$/, ''), insp); if (v) c += ` (${v})`; }
+  if (/규격 확인$/.test(c)) { const v = capSize(c.replace(/\s*규격 확인$/, ''), insp); if (v) c += ` (${sizeOnly(v)})`; }
   return c;
 }
 /** 부재 이름 → 이 현장 제원의 규격: 촬영 목록 규칙 → 같은 이름의 「○○ 규격」 칸 → 「사용 자재 n」 칸 (한글·영문 이름 모두) */
@@ -5216,7 +5228,7 @@ function shotSpecVal(cap, grp) {
     const lb = String(it.label || ''), v = String(it.std || '').trim();
     if (!v || /간격|높이|깊이|길이|수량|개수|단 수/.test(lb)) continue;
     if (/^사용\s*자재/.test(lb)) continue;                       // 아래에서 값으로 찾음
-    if (kw.some(k => lb.toUpperCase().includes(k.toUpperCase()))) return v + (it.unit && !/[A-Za-z가-힣]$/.test(v) ? it.unit : '');
+    if (kw.some(k => lb.toUpperCase().includes(k.toUpperCase()))) { const m = v.match(HM_SPEC_RE); return m ? m[0].trim() : v + (it.unit && !/[A-Za-z가-힣]$/.test(v) ? it.unit : ''); }
   }
   return shotMatVal(kw, sps);
 }
@@ -7616,7 +7628,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261130-1145';
+window.APP_VER = '20261130-1146';
 </script>
 </body>
 </html>
