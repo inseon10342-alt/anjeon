@@ -1591,7 +1591,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261130-0905 · 2026-11-30 S</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261130-0917 · 2026-11-30 T</b></div>
       </section>
     </main>
   </div>
@@ -2567,20 +2567,18 @@ setTimeout(() => ['renderShot', 'renderChips', 'renderSpList', 'renderCats'].for
 /* ===================== 합벽지지대 제원표 (한글) — 11/30 =====================
  * 보고서 「합벽가설구조물을 사용하는 건설공사 개요」 표: [높이 · 콘크리트 타설높이 · 설치간격 · 비고] + [자재 · 제원 · 비고]
  * 값은 이 현장의 합벽지지대 제원에서: 높이·타설·간격 항목 → 위 표, 나머지 항목 = 자재(이름 → 제원)
- * 비고: 그 항목의 비고 + 최근 현장 실측이 설계와 다르면 「현장 실측: 값」 */
+ * 비고: 그 항목에 직접 적은 비고만 (11/30: 현장 실측 자동 기입은 뺌 — 특이사항은 직접) */
 const HB_TOP = [['높이', /합벽지지대 ?높이|^높이$|설치 ?높이/], ['타설', /타설/], ['간격', /간격/]];
 const hbVal = it => { const v = String(it.std || '').trim(); if (!v) return ''; const n = parseFloat(v.replace(/,/g, ''));
   const u = it.unit || ''; if (it.type === 'num' && isFinite(n) && String(n) === v.replace(/,/g, '')) { const mm = u === 'm' ? Math.round(n * 1000) : u === 'mm' ? n : null;
     return mm != null ? mm.toLocaleString('en-US') + 'mm' : v + u; } return v + (u && !/[A-Za-z가-힣)]$/.test(v) ? u : ''); };
 function hbRows(s) {
-  const m = latestMeasures().find(x => x.specId === s.id), top = { 높이: [], 타설: [], 간격: [] }, mats = [];
+  const top = { 높이: [], 타설: [], 간격: [] }, mats = [];
   (s.items || []).forEach(it => {
-    const v = hbVal(it), lb = String(it.label || '').trim(); if (!v && !(m && ((m.vals || {})[it.k] || {}).v)) return;
+    const v = hbVal(it), lb = String(it.label || '').trim(); if (!v) return;
     const t = HB_TOP.find(([, re]) => re.test(lb));
     if (t) { top[t[0]].push(t[0] === '타설' && /\d차/.test(lb) ? `${lb.match(/\d차/)[0]} ${v}` : v); return; }
-    const x = m && (m.vals || {})[it.k], mv = x && String(x.v || '').trim();
-    const j = mv ? judge(it, mv) : null, note = [it.note, j && (j.r === '불일치' || j.r === '기준 초과') ? `현장 실측: ${mv}${it.unit && !/[A-Za-z가-힣]$/.test(mv) ? it.unit : ''}` : ''].filter(Boolean).join(' / ');
-    mats.push({ name: lb.replace(/\s+\d+$/, ''), spec: v, note });
+    mats.push({ name: lb.replace(/\s+\d+$/, ''), spec: v, note: String(it.note || '').trim() });
   });
   return { top: { 높이: top.높이.join(', '), 타설: top.타설.join(', '), 간격: top.간격.join(', ') }, mats };
 }
@@ -2821,7 +2819,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '합벽지지대 제원표(한글)';
+window.APP_NOTE = '제원표 비고는 직접 적은 것만';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -7413,7 +7411,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261130-0905';
+window.APP_VER = '20261130-0917';
 </script>
 </body>
 </html>
