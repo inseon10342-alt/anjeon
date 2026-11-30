@@ -1591,7 +1591,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261130-1127 · 2026-11-30 AC</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261130-1145 · 2026-11-30 AD</b></div>
       </section>
     </main>
   </div>
@@ -2962,7 +2962,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '사진 올리기 더 빠르게';
+window.APP_NOTE = '사진대지에 SS275·고재 표기 뺌';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -5140,7 +5140,13 @@ const GUBUN_RULES = [
 ];
 /** 사진대지에 쓰는 캡션 (11/30): 예전 이름은 지금 이름으로, 「CIP벽체」처럼 상태 말이 없으면 「시공상태」(C.I.P)·「설치상태」를 붙이고,
  *  「○○ 규격 확인」에 사이즈가 없으면 이 현장 제원의 규격을 (괄호)로 — 저장된 캡션은 그대로, 사진대지 글자만 */
-function capSheet(c, insp) {
+/** 사진대지 글자에서 강종(SS275·SM355·SHP275·SRT355 …)과 고재·신재 표기는 뺌 (11/30) */
+const capTidy = t => String(t || '')
+  .replace(/\s*\(\s*(?:SS|SM|SHP|SRT|STK|SKK|SPSR|SWS|SN|HSB|SHN)\s*\d{3}[A-Z]*\s*\)/gi, '').replace(/[\s,/]*\b(?:SS|SM|SHP|SRT|STK|SKK|SPSR|SWS|SN|HSB|SHN)\s*\d{3}[A-Z]*\b/gi, '')
+  .replace(/\s*\(\s*(?:고재|신재|중고재?)\s*\)/g, '').replace(/[\s,/]*(?:고재|신재|중고재?)/g, '')
+  .replace(/\(\s*\)/g, '').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s{2,}/g, ' ').trim();
+function capSheet(c, insp) { return capTidy(capSheet0(c, insp)); }
+function capSheet0(c, insp) {
   c = String(c || '').trim(); if (!c) return c;
   const nk = t => String(t || '').replace(/[\s.·]/g, '').toUpperCase();
   if (!capSheet.rev) { capSheet.rev = {}; Object.entries(SHOT_ALIAS).forEach(([nw, olds]) => olds.forEach(o => { capSheet.rev[nk(o)] = nw; })); }
@@ -7610,7 +7616,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261130-1127';
+window.APP_VER = '20261130-1145';
 </script>
 </body>
 </html>
