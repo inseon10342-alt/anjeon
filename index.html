@@ -1591,7 +1591,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261130-0917 · 2026-11-30 T</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261130-0922 · 2026-11-30 U</b></div>
       </section>
     </main>
   </div>
@@ -2584,9 +2584,9 @@ function hbRows(s) {
 }
 function hbSection(list) {
   const H = HWPX, { para, text, cell } = H, TW = H.TW;
-  const W = [Math.round(TW * .27), Math.round(TW * .29), Math.round(TW * .16)]; W.push(TW - W[0] - W[1] - W[2]);
-  const RH = 2400, P = (t, al) => para(text(t), { pr: al === 'L' ? 22 : 21, ch: 10 });
-  const out = [`<hp:p id="0" paraPrIDRef="23" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="12">${HWPX_CONST.secpr}<hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl></hp:run><hp:run charPrIDRef="12">${text('합벽가설구조물을 사용하는 건설공사 개요')}</hp:run></hp:p>`];
+  const W = [Math.round(TW * .34), Math.round(TW * .30), Math.round(TW * .15)]; W.push(TW - W[0] - W[1] - W[2]);
+  const RH = 2000, P = (t, al) => para(text(t), { pr: al === 'L' ? 22 : 21, ch: 13 });   // 10pt · 줄 7mm (샘플처럼 간결하게)
+  const out = [`<hp:p id="0" paraPrIDRef="23" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="12">${HWPX_CONST.secpr}<hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl></hp:run></hp:p>`];
   list.forEach((s, si) => {
     const { top, mats } = hbRows(s), rows = [];
     const hd = (c, r, w, t, span) => cell(c, r, w, RH, P(t), { bf: 5, span: span || 1, head: r === 0 ? 1 : 0 });
@@ -2596,14 +2596,18 @@ function hbSection(list) {
     const ml = mats.length ? mats : [{ name: '', spec: '', note: '' }];
     ml.forEach((x, i) => rows.push(`<hp:tr>${cell(0, 3 + i, W[0], RH, P(x.name))}${cell(1, 3 + i, W[1] + W[2], RH, P(x.spec), { span: 2 })}${cell(3, 3 + i, W[3], RH, P(x.note))}</hp:tr>`));
     const n = 3 + ml.length;
-    if (list.length > 1 || s.loc) out.push(para(text(`${s.name}${s.loc ? ' · ' + s.loc : ''}`), { pr: 23, ch: 10, pb: 0 }));
+    if (list.length > 1) out.push(para(text(`${s.name}${s.loc ? ' · ' + s.loc : ''}`), { pr: 23, ch: 13, pb: 0 }));
     out.push(`<hp:p id="${H.nid()}" paraPrIDRef="22" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="10"><hp:tbl id="${H.nid()}" zOrder="0" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="${n}" colCnt="4" cellSpacing="0" borderFillIDRef="3" noAdjust="0"><hp:sz width="${TW}" widthRelTo="ABSOLUTE" height="${RH * n}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="0" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="141" right="141" top="141" bottom="141"/><hp:inMargin left="${H.PAD}" right="${H.PAD}" top="${H.PADV}" bottom="${H.PADV}"/>${rows.join('')}</hp:tbl><hp:t/></hp:run></hp:p>`);
     if (si < list.length - 1) out.push(para(text(''), { pr: 22 }));
   });
   return `${H.XH}<hs:sec ${H.NS}>${out.join('')}</hs:sec>`;
 }
-const HB_HEADER = () => HWPX_CONST.header.replace(/<hh:borderFills itemCnt="(\d+)"/, (m, n) => `<hh:borderFills itemCnt="${+n + 1}"`)
-  .replace('</hh:borderFills>', '<hh:borderFill id="5" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0"><hh:slash type="NONE" Crooked="0" isCounter="0"/><hh:backSlash type="NONE" Crooked="0" isCounter="0"/><hh:leftBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:rightBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:topBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:bottomBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:diagonal type="SOLID" width="0.1 mm" color="#000000"/><hc:fillBrush><hc:winBrush faceColor="#EBD0EB" hatchColor="#000000" alpha="0"/></hc:fillBrush></hh:borderFill></hh:borderFills>');
+const HB_HEADER = () => HWPX_CONST.header
+  .replace(/<hh:charProperties itemCnt="(\d+)"/, (m, n) => `<hh:charProperties itemCnt="${+n + 1}"`)
+  .replace('</hh:charProperties>', () => { const h = HWPX_CONST.header, i = h.indexOf('<hh:charPr id="10"'), j = h.indexOf('</hh:charPr>', i) + 12;
+    return h.slice(i, j).replace('id="10"', 'id="13"').replace(/height="\d+"/, 'height="1000"') + '</hh:charProperties>'; })
+  .replace(/<hh:borderFills itemCnt="(\d+)"/, (m, n) => `<hh:borderFills itemCnt="${+n + 1}"`)
+  .replace('</hh:borderFills>', '<hh:borderFill id="5" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0"><hh:slash type="NONE" Crooked="0" isCounter="0"/><hh:backSlash type="NONE" Crooked="0" isCounter="0"/><hh:leftBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:rightBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:topBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:bottomBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:diagonal type="SOLID" width="0.1 mm" color="#000000"/><hc:fillBrush><hc:winBrush faceColor="#D9D9D9" hatchColor="#000000" alpha="0"/></hc:fillBrush></hh:borderFill></hh:borderFills>');
 /** 「합벽지지대 제원표(한글)」: 이 현장 합벽지지대 제원(여러 개면 위치별로 표 여러 개) → 휴대폰·PC 저장 + 드라이브 */
 async function hbTableMake() {
   if (!needSvc()) return;
@@ -2819,7 +2823,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '제원표 비고는 직접 적은 것만';
+window.APP_NOTE = '제원표 간결하게 · 머리칸 회색';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -7411,7 +7415,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261130-0917';
+window.APP_VER = '20261130-0922';
 </script>
 </body>
 </html>
