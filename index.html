@@ -1591,7 +1591,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261130-0931 · 2026-11-30 W</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261130-1019 · 2026-11-30 X</b></div>
       </section>
     </main>
   </div>
@@ -2637,6 +2637,88 @@ async function hbTableMake() {
   anSaveBlob(name, blob);
 }
 
+/* ===================== 흙막이 지보공 제원표 · 「조사, 시험 및 측정자료의 검토」 문장 (한글) — 11/30 =====================
+ * 이 현장 「흙막이 가시설」 제원에서: 흙막이·지지·굴착·차수 공법 + 사용자재(부재 이름 → 규격)
+ * 같은 파일 뒤쪽에 보고서 2.2 표(점검 내용 · 점검 결과 · 비고) 문장을 제원으로 채움 */
+const HM_MAT = [['WALE', /띠장|WALE/i], ['STRUT', /버팀보|STRUT/i], ['SIDE PILE', /SIDE ?PILE/i], ['POST PILE', /POST ?PILE|중간말뚝/i],
+  ['H-PILE', /엄지말뚝|H-?PILE/i], ['MAIN BEAM', /주형보|MAIN ?BEAM/i], ['RAKER', /사보강|RAKER/i], ['CORNER STRUT', /코너|CORNER/i], ['BRACKET', /브래킷|브라켓|BRACKET/i]];
+const HM_SPEC_RE = /([HＨ]-?\s*\d[\d.]*\s*[x×X*]\s*\d[\d.x×X*\s]*|□-?\s*\d[\d.x×X*\s]*t?|[∅ØøΦφ]\s*\d+[^\s,]*|\bC-?\d[\d.x×X*\s]*|\bL-?\d[\d.x×X*\s]*)/;
+const hmFix = v => String(v || '').replace(/STURT/gi, 'STRUT').replace(/\*/g, 'x').trim();
+function hmRows(s) {
+  const get = re => { const it = (s.items || []).find(x => re.test(HB_LB(x.label)) && String(x.std || '').trim()); return it ? hmFix(it.std) + (it.unit && /^[\d.,]+$/.test(String(it.std).trim()) ? it.unit : '') : ''; };
+  const num = re => { const it = (s.items || []).find(x => re.test(HB_LB(x.label)) && String(x.std || '').trim()); return it ? String(it.std).trim() : ''; };
+  let wall = get(/^흙막이공법$|^벽체공법$/); const cip = num(/^CIP직경|^C\.?I\.?P직경/i);
+  if (wall && cip && !/[∅Øø]/.test(wall)) wall += ` (∅${cip})`;
+  let cut = get(/^차수공법$/); const cd = num(/^차수직경/), cc = num(/^차수간격/);
+  if (cut && cd && !/[∅Øø]/.test(cut)) cut += ` ∅${cd}`; if (cut && cc && !/C\.?T\.?C/i.test(cut)) cut += ` (C.T.C ${cc})`;
+  const top = [['흙막이 공법', wall], ['지지 공법', get(/^지지공법$/)], ['굴착 공법', get(/^굴착공법$/)], ['차수 공법', cut]].filter(x => x[1]);
+  const mats = [];
+  (s.items || []).forEach(it => {
+    const lb = HB_LB(it.label), v = hmFix(it.std); if (!v) return;
+    if (/규격$/.test(lb)) { const nm = (HM_MAT.find(([, re]) => re.test(lb)) || [String(it.label).replace(/\s*규격\s*$/, '')])[0]; mats.push([nm, v]); return; }
+    if (/^사용자재\d*$/.test(lb)) {                    // 예전 양식: 「H-300x300x10x15 엄지말뚝」
+      const m = v.match(HM_SPEC_RE), sp = m ? m[0].trim() : v, rest = m ? v.replace(m[0], '').replace(/^[\s,/()-]+|[\s,/()-]+$/g, '') : '';
+      const nm = (HM_MAT.find(([, re]) => re.test(rest)) || [rest || '자재'])[0]; mats.push([nm, sp]);
+    }
+  });
+  const ord = n => { const i = HM_MAT.findIndex(x => x[0] === n); return i < 0 ? 99 : i; };
+  const seen = new Set(); return { top, mats: mats.sort((a, b) => ord(a[0]) - ord(b[0])).filter(m => { const k = m.join('|'); if (seen.has(k)) return false; seen.add(k); return true; }) };
+}
+/** 보고서 2.2 「조사, 시험 및 측정자료의 검토」 점검 결과 문장 */
+function hmReview(s) {
+  const L = s ? hmRows(s) : { top: [], mats: [] }, w = (L.top.find(x => x[0] === '흙막이 공법') || [])[1] || '', sp = (L.top.find(x => x[0] === '지지 공법') || [])[1] || '';
+  const walls = [];
+  if (/C\.?I\.?P/i.test(w)) walls.push('C.I.P토류벽체'); else if (/S\.?C\.?W/i.test(w)) walls.push('S.C.W벽체'); else if (/슬러리|DIAPHRAGM|D\/?W/i.test(w)) walls.push('지하연속벽체');
+  else if (/토류판/i.test(w)) walls.push('토류판'); else if (w) walls.push(w.replace(/\s*\(.*\)\s*$/, '').replace(/공법$/, '').trim());
+  if (L.mats.some(m => m[0] === 'H-PILE') || /H-?PILE|엄지말뚝/i.test(w)) walls.push('H-Pile');
+  const sup = /STRUT|버팀보/i.test(sp) ? 'STRUT' : /어스앵커|E\/?A|EARTH/i.test(sp) ? '어스앵커' : /RAKER|레이커/i.test(sp) ? 'RAKER' : (sp.replace(/공법$/, '').trim() || 'STRUT');
+  return [`당 현장은 ${walls.length ? walls.join(' 및 ') : '흙막이 벽체'}로 구성된 흙막이 구조를 ${sup}로 지지하면서 굴착을 수행하는 공법으로 적용되어있다. 현장조사 결과 전반적인 시공상태는 양호하고 부재규격 조사결과 설계도면과 일치하는 것으로 조사되었다.`,
+    '계측자료를 검토한 결과, 흙막이 벽체의 변위 및 배면 지반의 거동은 모두 관리기준치 이내로 유지되고 있었으며, 지보재의 안정상태 또한 양호한 것으로 확인되었다. 굴착에 따른 가시설 구조물 및 인접 구조물의 안정성에는 이상이 없는 것으로 판단되며, 구조물의 안전성에 영향을 미칠 수 있는 특이사항은 발견되지 않았다.'];
+}
+function hmSection(list) {
+  const H = HWPX, { para, text } = H, TW = H.TW, RH = 2000;
+  const tc = (c, r, w, h, inner, o = {}) => `<hp:tc name="" header="${o.head ? 1 : 0}" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="${o.bf || 3}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${inner}</hp:subList><hp:cellAddr colAddr="${c}" rowAddr="${r}"/><hp:cellSpan colSpan="${o.cs || 1}" rowSpan="${o.rs || 1}"/><hp:cellSz width="${w}" height="${h}"/><hp:cellMargin left="${H.PAD}" right="${H.PAD}" top="${H.PADV}" bottom="${H.PADV}"/></hp:tc>`;
+  const tbl = (rows, nr, nc, h) => `<hp:p id="${H.nid()}" paraPrIDRef="22" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="13"><hp:tbl id="${H.nid()}" zOrder="0" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="${nr}" colCnt="${nc}" cellSpacing="0" borderFillIDRef="3" noAdjust="0"><hp:sz width="${TW}" widthRelTo="ABSOLUTE" height="${h}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="0" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="141" right="141" top="141" bottom="141"/><hp:inMargin left="${H.PAD}" right="${H.PAD}" top="${H.PADV}" bottom="${H.PADV}"/>${rows.join('')}</hp:tbl><hp:t/></hp:run></hp:p>`;
+  const P = t => para(text(t), { pr: 21, ch: 13 }), PL = t => para(text(t), { pr: 22, ch: 13 });
+  const out = [`<hp:p id="0" paraPrIDRef="22" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="13">${HWPX_CONST.secpr}<hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl></hp:run><hp:run charPrIDRef="13">${text('□ 점검 당시 사용된 자재는 사전에 작성된 흙막이 설계도면에 기재되어 있는 자재와 규격 등의 내용이 일치하는 것으로 확인되었다.')}</hp:run></hp:p>`];
+  const W = [Math.round(TW * .2), Math.round(TW * .22)]; W.push(TW - W[0] - W[1]);
+  list.forEach((s, si) => {
+    const { top, mats } = hmRows(s), rows = []; let r = 0;
+    if (list.length > 1) out.push(PL(`${s.name}${s.loc ? ' · ' + s.loc : ''}`));
+    rows.push(`<hp:tr>${tc(0, r, W[0], RH, P('구 분'), { bf: 5, head: 1 })}${tc(1, r, W[1] + W[2], RH, P('내 용'), { bf: 5, head: 1, cs: 2 })}</hp:tr>`); r++;
+    top.forEach(([k, v]) => { rows.push(`<hp:tr>${tc(0, r, W[0], RH, P(k), { bf: 6 })}${tc(1, r, W[1] + W[2], RH, P(v), { cs: 2 })}</hp:tr>`); r++; });
+    mats.forEach(([n, v], i) => { rows.push(`<hp:tr>${i === 0 ? tc(0, r, W[0], RH * mats.length, P('사 용 자 재'), { bf: 6, rs: mats.length }) : ''}${tc(1, r, W[1], RH, P(n))}${tc(2, r, W[2], RH, P(v))}</hp:tr>`); r++; });
+    out.push(tbl(rows, r, 3, RH * r));
+    if (si < list.length - 1) out.push(PL(''));
+  });
+  // 보고서 2.2 표 (새 쪽)
+  const s0 = list[0], rv = hmReview(s0), V = [Math.round(TW * .2), Math.round(TW * .65)]; V.push(TW - V[0] - V[1]);
+  out.push(para(text('2.2  조사,시험 및 측정자료의 검토'), { pr: 23, ch: 12, pb: 1 }));
+  const r2 = [`<hp:tr>${tc(0, 0, V[0], RH, P('점검 내용'), { bf: 5, head: 1 })}${tc(1, 0, V[1], RH, P('점검 결과'), { bf: 5, head: 1 })}${tc(2, 0, V[2], RH, P('비고'), { bf: 5, head: 1 })}</hp:tr>`,
+    `<hp:tr>${tc(0, 1, V[0], 12000, P('조사, 시험 및 측정자료의 검토'), { bf: 6 })}${tc(1, 1, V[1], 12000, rv.map(t => PL('• ' + t)).join(''))}${tc(2, 1, V[2], 12000, P(''))}</hp:tr>`];
+  out.push(tbl(r2, 2, 3, RH + 12000));
+  return `${H.XH}<hs:sec ${H.NS}>${out.join('')}</hs:sec>`;
+}
+const HM_HEADER = () => HB_HEADER().replace(/<hh:borderFills itemCnt="(\d+)"/, (m, n) => `<hh:borderFills itemCnt="${+n + 1}"`)
+  .replace('</hh:borderFills>', '<hh:borderFill id="6" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0"><hh:slash type="NONE" Crooked="0" isCounter="0"/><hh:backSlash type="NONE" Crooked="0" isCounter="0"/><hh:leftBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:rightBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:topBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:bottomBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:diagonal type="SOLID" width="0.1 mm" color="#000000"/><hc:fillBrush><hc:winBrush faceColor="#EFEFEF" hatchColor="#000000" alpha="0"/></hc:fillBrush></hh:borderFill></hh:borderFills>');
+/** 「흙막이 제원표(한글)」: 흙막이 가시설 제원 → 2.2.6 표 + 2.2 검토 문장 → 저장 + 드라이브 */
+async function hmTableMake() {
+  if (!needSvc()) return;
+  const list = (srv.specs || []).filter(s => !s.del && s.cat === '흙막이 가시설').sort((a, b) => (a.name + a.loc).localeCompare(b.name + b.loc, 'ko'));
+  if (!list.length) { toast('이 현장에 흙막이 가시설 제원이 없습니다 — 먼저 제원을 등록하세요'); return; }
+  const svc = (boot.svc || []).find(x => x.code === state.svc) || {}, name = `${today()}_흙막이_제원표.hwpx`;
+  const blob = new Blob(HWPX.build({ title: '흙막이 지보공 제원표', header: HM_HEADER(), sec: hmSection(list) }, []), { type: 'application/hwp+zip' });
+  try {
+    busy('드라이브에 저장하는 중...');
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+    const job = 'hm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), CH = 3 * 1024 * 1024, n = Math.max(1, Math.ceil(b64.length / CH));
+    for (let i = 0; i < n; i++) await run('hwpxPart', { job, i, n, data: b64.slice(i * CH, (i + 1) * CH), code: state.svc, item: '제원표', name, user: me(), svcName: svc.name || '' });
+    toast('흙막이 제원표를 드라이브에 저장했습니다');
+  } catch (e) { toast('드라이브 저장은 못 했습니다 · ' + errMsg(e) + ' — 파일은 받을 수 있습니다'); }
+  finally { busy(false); }
+  anSaveBlob(name, blob);
+}
+
 /* ===================== 도면 (11/30) =====================
  * 현장·공종별 도면 보기·올리기. 홈 4칸 아래 「도면」 칸 → 누르면 전체 화면(두 손가락 확대·두 번 탭 확대).
  * PDF는 올릴 때만 PDF 읽는 도구(pdf.js)를 불러와 쪽마다 이미지로 바꿔 올리고, 원본 PDF도 같은 폴더에 보관.
@@ -2833,7 +2915,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '제원표: 설치간격 이름 달라도 들어감';
+window.APP_NOTE = '흙막이 제원표 · 사진대지 캡션 정리';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -4999,12 +5081,28 @@ const SHOT_CAPS = {   // 캡션 작성 규칙(11/26): 뭉뚱그린 캡션 대신
 const GUBUN = ['주요 부재별 외관조사 결과의 분석', '조사, 시험 및 측정자료의 검토',
   '인접건축물 또는 구조물 등 공사장 주변 안전조치의 적정성', '임시시설 및 가설공법의 안전성', '건설공사 안전관리 검토'];
 const GUBUN_RULES = [
+  [0, /설치상태 전경/],                                       // 11/30: 설치상태 전경은 「주요 부재별 외관조사 결과」
   [4, /안전교육|교육일지|CCTV|모니터링|비상|소방시설|지적사항|시정조치|시정 완료|자체 ?점검|안전관리조직|안전현수막|출입통제|접근통제|신호수|작업반경/],
   [1, /측정|시험|계측|경사계|수위계|변형률계|하중계|침하계|수직도|품질/],
   [0, /규격 확인|제원 확인/],
   [2, /현장 전경|주변도로|인접 건축물|인접건축물|공사안내판|세륜|가설울타리|안전표지판|보행자|교통|미세먼지|소음|진동|분진|방진|방음|살수|균열|침하|지반|매설물|토사|누수|용수|지하수|인접 건축물 보호/],
   [3, /설치상태 전경|계단|난간|분전반|위험물|개구부|추락|임시|낙하물|안전망|비계|발판|가설/]
 ];
+/** 사진대지에 쓰는 캡션 (11/30): 예전 이름은 지금 이름으로, 「CIP벽체」처럼 상태 말이 없으면 「시공상태」(C.I.P)·「설치상태」를 붙이고,
+ *  「○○ 규격 확인」에 사이즈가 없으면 이 현장 제원의 규격을 (괄호)로 — 저장된 캡션은 그대로, 사진대지 글자만 */
+function capSheet(c, insp) {
+  c = String(c || '').trim(); if (!c) return c;
+  const nk = t => String(t || '').replace(/[\s.·]/g, '').toUpperCase();
+  if (!capSheet.rev) { capSheet.rev = {}; Object.entries(SHOT_ALIAS).forEach(([nw, olds]) => olds.forEach(o => { capSheet.rev[nk(o)] = nw; })); }
+  const al = capSheet.rev[nk(c)]; if (al) c = al;
+  const isCip = /C\.?I\.?P/i.test(c);
+  if (isCip && /설치상태$/.test(c) && /벽체/.test(c)) c = c.replace(/설치상태$/, '시공상태');        // C.I.P 벽체는 「시공상태」
+  const base = c.replace(/\s*\([^)]*\)\s*$/, '');
+  if (!/(상태|확인|측정|현황|전경|점검|실시|여부|교육|관리|조치|흔적|누수|유출|침하|균열|시험|계측|일지|판|도로|구간|모습|작업)$/.test(base) && !/전경/.test(c))
+    c = c + (isCip ? ' 시공상태' : ' 설치상태');
+  if (/규격 확인$/.test(c)) { const v = typeof shotSpecVal === 'function' ? shotSpecVal(c, shotGroup(insp)) : ''; if (v) c += ` (${v})`; }
+  return c;
+}
 function gubunOf(caption, insp) {
   const c = String(caption || '');
   for (const [k, re] of GUBUN_RULES) if (re.test(c)) return GUBUN[k];
@@ -5791,6 +5889,8 @@ function renderSpList() {
       <div class="acts"><button data-a="ms" data-id="${esc(s.id)}"><svg class="ic sm"><use href="#i-ruler"/></svg>실측</button><button data-a="edit" data-id="${esc(s.id)}">수정</button>
         <button data-a="hist" data-id="${esc(s.id)}">이력</button><button data-a="del" data-id="${esc(s.id)}" ${canDel(s) ? '' : 'disabled'}>삭제</button></div></div>`;
   }).join('') : '<div class="empty">등록된 제원이 없습니다.<br>「제원 등록」으로 시작하세요.</div>';
+  if (all.some(s => s.cat === '흙막이 가시설') && (!spCat || spCat === '흙막이 가시설'))
+    $('#spListBody').insertAdjacentHTML('afterbegin', `<button class="btn acc sm hw-only" style="margin:0 6px 10px 0" onclick="hmTableMake()"><svg class="ic sm"><use href="#i-file"/></svg>흙막이 제원표 (한글) 만들기</button>`);
   if (all.some(s => s.cat === '합벽지지대') && (!spCat || spCat === '합벽지지대'))
     $('#spListBody').insertAdjacentHTML('afterbegin', `<button class="btn acc sm hw-only" style="margin-bottom:10px" onclick="hbTableMake()"><svg class="ic sm"><use href="#i-file"/></svg>합벽지지대 제원표 (한글) 만들기</button>`);
 }
@@ -6545,7 +6645,7 @@ async function hwpxBuild(item, label, date) {
   for (let k = 0; k < list.length; k++) {
     const o = list[k];
     busy(`${label}<br>${esc(item)} 한글 파일<br><b>원본 사진 받는 중 ${k + 1} / ${list.length}장</b>`);
-    const cap = [o.floor, o.location, o.caption].filter(Boolean).join(' '), grp = gubunOf(o.caption, item);
+    const cs = capSheet(o.caption, item), cap = [o.floor, o.location, cs].filter(Boolean).join(' '), grp = gubunOf(cs, item);
     if (!o.bId) { photos.push({ bytes: null, mime: '', cap, grp }); continue; }
     let d, tries = 0;
     for (;;) { try { d = bigCache[o.bId] || await run('getPhoto', o.bId); break; } catch (e) { if (isNetErr(e) && ++tries < 6) { await sleep(3000); continue; } throw e; } }
@@ -7425,7 +7525,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261130-0931';
+window.APP_VER = '20261130-1019';
 </script>
 </body>
 </html>
