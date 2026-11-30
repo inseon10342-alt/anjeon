@@ -1591,7 +1591,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261130-1019 · 2026-11-30 X</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261130-1050 · 2026-11-30 Y</b></div>
       </section>
     </main>
   </div>
@@ -2915,7 +2915,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '흙막이 제원표 · 사진대지 캡션 정리';
+window.APP_NOTE = '사진대지: 부재 이름 → 규격 확인 (사이즈)';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -5094,6 +5094,21 @@ function capSheet(c, insp) {
   c = String(c || '').trim(); if (!c) return c;
   const nk = t => String(t || '').replace(/[\s.·]/g, '').toUpperCase();
   if (!capSheet.rev) { capSheet.rev = {}; Object.entries(SHOT_ALIAS).forEach(([nw, olds]) => olds.forEach(o => { capSheet.rev[nk(o)] = nw; })); }
+  const ENDS = /(상태|확인|측정|현황|전경|점검|실시|여부|교육|관리|조치|흔적|누수|유출|침하|균열|시험|계측|일지|판|도로|구간|모습|작업)$/;
+  const MEMBER = /띠장|WALE|버팀보|STRUT|엄지말뚝|H-?PILE|중간말뚝|POST ?PILE|SIDE ?PILE|주형보|사보강|RAKER|레이커|코너|CORNER|브래킷|브라켓|BRACKET|CAP ?BEAM|스티프너|STIFFENER|잭|JACK|수직재|수평재|경사재|대각재|가새|앵커|앙카|토류판|H-?BEAM|파이프|PIPE/i;
+  const raw = c.replace(/\s*\([^)]*\)\s*$/, '');
+  if (!ENDS.test(raw) && !/C\.?I\.?P/i.test(c) && MEMBER.test(c)) {      // 부재 이름만 → 「○○ 규격 확인 (사이즈)」 (11/30)
+    let nm = (capSheet.rev[nk(c)] || c).replace(/\s*설치상태$/, '').trim();
+    const cap = nm + ' 규격 확인'; let v = typeof shotSpecVal === 'function' ? shotSpecVal(cap, shotGroup(insp)) : '';
+    if (!v) {                                                   // 목록에 없는 부재: 제원에서 같은 부재 이름의 규격
+      const core = nk(nm.replace(/\(.*?\)/g, '')), eng = (nm.match(/\(([^)]*)\)/) || [])[1];
+      for (const sp of (srv.specs || []).filter(x => !x.del)) for (const it of (sp.items || [])) {
+        const lb = nk(String(it.label || '').replace(/규격|\(.*?\)/g, '')), val = String(it.std || '').trim();
+        if (val && !/간격|높이|깊이|길이/.test(it.label) && (lb === core || (eng && lb === nk(eng)))) { v = val; break; }
+      }
+    }
+    return v ? `${cap} (${v})` : cap;
+  }
   const al = capSheet.rev[nk(c)]; if (al) c = al;
   const isCip = /C\.?I\.?P/i.test(c);
   if (isCip && /설치상태$/.test(c) && /벽체/.test(c)) c = c.replace(/설치상태$/, '시공상태');        // C.I.P 벽체는 「시공상태」
@@ -7525,7 +7540,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261130-1019';
+window.APP_VER = '20261130-1050';
 </script>
 </body>
 </html>
