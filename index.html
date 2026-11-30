@@ -1591,7 +1591,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261130-0818 · 2026-11-30 R</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261130-0905 · 2026-11-30 S</b></div>
       </section>
     </main>
   </div>
@@ -2564,6 +2564,67 @@ function fltLabels() {
   if ($('#hmInfoV')) $('#hmInfoV').textContent = [d ? d.slice(5).replace('-', '/') : '', w && w !== '-' ? w : ''].filter(Boolean).join(' · ') || '설정';
 }
 setTimeout(() => ['renderShot', 'renderChips', 'renderSpList', 'renderCats'].forEach(n => { const f = window[n]; if (typeof f === 'function') window[n] = function () { const r = f.apply(this, arguments); try { fltLabels(); } catch (e) {} return r; }; }), 0);
+/* ===================== 합벽지지대 제원표 (한글) — 11/30 =====================
+ * 보고서 「합벽가설구조물을 사용하는 건설공사 개요」 표: [높이 · 콘크리트 타설높이 · 설치간격 · 비고] + [자재 · 제원 · 비고]
+ * 값은 이 현장의 합벽지지대 제원에서: 높이·타설·간격 항목 → 위 표, 나머지 항목 = 자재(이름 → 제원)
+ * 비고: 그 항목의 비고 + 최근 현장 실측이 설계와 다르면 「현장 실측: 값」 */
+const HB_TOP = [['높이', /합벽지지대 ?높이|^높이$|설치 ?높이/], ['타설', /타설/], ['간격', /간격/]];
+const hbVal = it => { const v = String(it.std || '').trim(); if (!v) return ''; const n = parseFloat(v.replace(/,/g, ''));
+  const u = it.unit || ''; if (it.type === 'num' && isFinite(n) && String(n) === v.replace(/,/g, '')) { const mm = u === 'm' ? Math.round(n * 1000) : u === 'mm' ? n : null;
+    return mm != null ? mm.toLocaleString('en-US') + 'mm' : v + u; } return v + (u && !/[A-Za-z가-힣)]$/.test(v) ? u : ''); };
+function hbRows(s) {
+  const m = latestMeasures().find(x => x.specId === s.id), top = { 높이: [], 타설: [], 간격: [] }, mats = [];
+  (s.items || []).forEach(it => {
+    const v = hbVal(it), lb = String(it.label || '').trim(); if (!v && !(m && ((m.vals || {})[it.k] || {}).v)) return;
+    const t = HB_TOP.find(([, re]) => re.test(lb));
+    if (t) { top[t[0]].push(t[0] === '타설' && /\d차/.test(lb) ? `${lb.match(/\d차/)[0]} ${v}` : v); return; }
+    const x = m && (m.vals || {})[it.k], mv = x && String(x.v || '').trim();
+    const j = mv ? judge(it, mv) : null, note = [it.note, j && (j.r === '불일치' || j.r === '기준 초과') ? `현장 실측: ${mv}${it.unit && !/[A-Za-z가-힣]$/.test(mv) ? it.unit : ''}` : ''].filter(Boolean).join(' / ');
+    mats.push({ name: lb.replace(/\s+\d+$/, ''), spec: v, note });
+  });
+  return { top: { 높이: top.높이.join(', '), 타설: top.타설.join(', '), 간격: top.간격.join(', ') }, mats };
+}
+function hbSection(list) {
+  const H = HWPX, { para, text, cell } = H, TW = H.TW;
+  const W = [Math.round(TW * .27), Math.round(TW * .29), Math.round(TW * .16)]; W.push(TW - W[0] - W[1] - W[2]);
+  const RH = 2400, P = (t, al) => para(text(t), { pr: al === 'L' ? 22 : 21, ch: 10 });
+  const out = [`<hp:p id="0" paraPrIDRef="23" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="12">${HWPX_CONST.secpr}<hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl></hp:run><hp:run charPrIDRef="12">${text('합벽가설구조물을 사용하는 건설공사 개요')}</hp:run></hp:p>`];
+  list.forEach((s, si) => {
+    const { top, mats } = hbRows(s), rows = [];
+    const hd = (c, r, w, t, span) => cell(c, r, w, RH, P(t), { bf: 5, span: span || 1, head: r === 0 ? 1 : 0 });
+    rows.push(`<hp:tr>${hd(0, 0, W[0], '합벽지지대 높이')}${hd(1, 0, W[1], '콘크리트 타설높이')}${hd(2, 0, W[2], '설치간격')}${hd(3, 0, W[3], '비고')}</hp:tr>`);
+    rows.push(`<hp:tr>${cell(0, 1, W[0], RH, P(top.높이))}${cell(1, 1, W[1], RH, P(top.타설))}${cell(2, 1, W[2], RH, P(top.간격))}${cell(3, 1, W[3], RH, P(''))}</hp:tr>`);
+    rows.push(`<hp:tr>${hd(0, 2, W[0], '자    재')}${hd(1, 2, W[1] + W[2], '제원', 2)}${hd(3, 2, W[3], '비고')}</hp:tr>`);
+    const ml = mats.length ? mats : [{ name: '', spec: '', note: '' }];
+    ml.forEach((x, i) => rows.push(`<hp:tr>${cell(0, 3 + i, W[0], RH, P(x.name))}${cell(1, 3 + i, W[1] + W[2], RH, P(x.spec), { span: 2 })}${cell(3, 3 + i, W[3], RH, P(x.note))}</hp:tr>`));
+    const n = 3 + ml.length;
+    if (list.length > 1 || s.loc) out.push(para(text(`${s.name}${s.loc ? ' · ' + s.loc : ''}`), { pr: 23, ch: 10, pb: 0 }));
+    out.push(`<hp:p id="${H.nid()}" paraPrIDRef="22" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="10"><hp:tbl id="${H.nid()}" zOrder="0" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="${n}" colCnt="4" cellSpacing="0" borderFillIDRef="3" noAdjust="0"><hp:sz width="${TW}" widthRelTo="ABSOLUTE" height="${RH * n}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="0" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="141" right="141" top="141" bottom="141"/><hp:inMargin left="${H.PAD}" right="${H.PAD}" top="${H.PADV}" bottom="${H.PADV}"/>${rows.join('')}</hp:tbl><hp:t/></hp:run></hp:p>`);
+    if (si < list.length - 1) out.push(para(text(''), { pr: 22 }));
+  });
+  return `${H.XH}<hs:sec ${H.NS}>${out.join('')}</hs:sec>`;
+}
+const HB_HEADER = () => HWPX_CONST.header.replace(/<hh:borderFills itemCnt="(\d+)"/, (m, n) => `<hh:borderFills itemCnt="${+n + 1}"`)
+  .replace('</hh:borderFills>', '<hh:borderFill id="5" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0"><hh:slash type="NONE" Crooked="0" isCounter="0"/><hh:backSlash type="NONE" Crooked="0" isCounter="0"/><hh:leftBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:rightBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:topBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:bottomBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:diagonal type="SOLID" width="0.1 mm" color="#000000"/><hc:fillBrush><hc:winBrush faceColor="#EBD0EB" hatchColor="#000000" alpha="0"/></hc:fillBrush></hh:borderFill></hh:borderFills>');
+/** 「합벽지지대 제원표(한글)」: 이 현장 합벽지지대 제원(여러 개면 위치별로 표 여러 개) → 휴대폰·PC 저장 + 드라이브 */
+async function hbTableMake() {
+  if (!needSvc()) return;
+  const list = (srv.specs || []).filter(s => !s.del && s.cat === '합벽지지대').sort((a, b) => (a.name + a.loc).localeCompare(b.name + b.loc, 'ko'));
+  if (!list.length) { toast('이 현장에 합벽지지대 제원이 없습니다 — 먼저 제원을 등록하세요'); return; }
+  const svc = (boot.svc || []).find(x => x.code === state.svc) || {}, name = `${today()}_합벽지지대_제원표.hwpx`;
+  const blob = new Blob(HWPX.build({ title: '합벽지지대 제원표', header: HB_HEADER(), sec: hbSection(list) }, []), { type: 'application/hwp+zip' });
+  hbTableMake.last = { blob, name };
+  try {
+    busy('드라이브에 저장하는 중...');
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+    const job = 'hb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), CH = 3 * 1024 * 1024, n = Math.max(1, Math.ceil(b64.length / CH));
+    let r = null; for (let i = 0; i < n; i++) r = await run('hwpxPart', { job, i, n, data: b64.slice(i * CH, (i + 1) * CH), code: state.svc, item: '제원표', name, user: me(), svcName: svc.name || '' });
+    toast('합벽지지대 제원표를 드라이브에 저장했습니다');
+  } catch (e) { toast('드라이브 저장은 못 했습니다 · ' + errMsg(e) + ' — 파일은 받을 수 있습니다'); }
+  finally { busy(false); }
+  anSaveBlob(name, blob);
+}
+
 /* ===================== 도면 (11/30) =====================
  * 현장·공종별 도면 보기·올리기. 홈 4칸 아래 「도면」 칸 → 누르면 전체 화면(두 손가락 확대·두 번 탭 확대).
  * PDF는 올릴 때만 PDF 읽는 도구(pdf.js)를 불러와 쪽마다 이미지로 바꿔 올리고, 원본 PDF도 같은 폴더에 보관.
@@ -2760,7 +2821,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '도면 보기·올리기';
+window.APP_NOTE = '합벽지지대 제원표(한글)';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -4957,7 +5018,7 @@ const SHOT_SPEC = {
   'POST PILE(중간말뚝) 규격 확인': ['POST PILE', '중간말뚝', '중간파일', '센터파일'], '엄지말뚝(H-PILE) 규격 확인': ['엄지말뚝', 'H-PILE', '사이드파일'],
   '띠장(WALE) 규격 확인': ['띠장', 'WALE'], 'STRUT(버팀보) 규격 확인': ['버팀보', 'STRUT', '버팀대'], '합성버팀대 규격 확인': ['합성버팀대'],
   'BRACKET(보걸이) 규격 확인': ['BRACKET', '브라켓', '브래킷', '보걸이'], 'RAKER 규격 확인': ['RAKER', '레이커'],
-  '수직재 규격 확인': ['수직재'], '경사재 규격 확인': ['경사재'], '수평연결재 규격 확인': ['수평연결재', '수평재'], '앵커볼트 규격 확인': ['앵커'],
+  '수직재 규격 확인': ['수직재'], '경사재 규격 확인': ['경사재'], '수평연결재 규격 확인': ['수평연결재', '수평재'], '앵커볼트 규격 확인': ['앵커', '앙카'],
   '수평재 규격 확인': ['수평재'], '가새재 규격 확인': ['가새재', '경사재']
 };
 const SHOT_SPEC_CAT = { '흙막이지보공': '흙막이 가시설', '합벽지지대': '합벽지지대', '거푸집 및 동바리': '시스템동바리' };
@@ -5718,6 +5779,8 @@ function renderSpList() {
       <div class="acts"><button data-a="ms" data-id="${esc(s.id)}"><svg class="ic sm"><use href="#i-ruler"/></svg>실측</button><button data-a="edit" data-id="${esc(s.id)}">수정</button>
         <button data-a="hist" data-id="${esc(s.id)}">이력</button><button data-a="del" data-id="${esc(s.id)}" ${canDel(s) ? '' : 'disabled'}>삭제</button></div></div>`;
   }).join('') : '<div class="empty">등록된 제원이 없습니다.<br>「제원 등록」으로 시작하세요.</div>';
+  if (all.some(s => s.cat === '합벽지지대') && (!spCat || spCat === '합벽지지대'))
+    $('#spListBody').insertAdjacentHTML('afterbegin', `<button class="btn acc sm hw-only" style="margin-bottom:10px" onclick="hbTableMake()"><svg class="ic sm"><use href="#i-file"/></svg>합벽지지대 제원표 (한글) 만들기</button>`);
 }
 $('#spCatChips').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; spCat = b.dataset.c; renderSpList(); };
 $('#spListBody').onclick = e => {
@@ -5748,6 +5811,11 @@ function tplItems(cat) {
 }
 /** 도면 순서대로 묶은 템플릿 (비워 둔 칸은 저장할 때 빠짐) — [묶음, [[항목, 단위, 형식, 판정]]] */
 const RICH_TPL = {
+  '합벽지지대': [
+    ['개요', [['합벽지지대 높이', 'mm', 'num'], ['콘크리트 타설높이', 'mm', 'num'], ['설치 간격', 'mm', 'num', 'max']]],
+    ['자재', [['수평재', '', 'text'], ['수직재', '', 'text'], ['대각재-1', '', 'text'], ['대각재-2', '', 'text'], ['내부대각재', '', 'text'], ['내부수평재', '', 'text'],
+      ['하부수평재', '', 'text'], ['앙카', '', 'text'], ['PIPE', '', 'text'], ['TM34', '', 'text']]]
+  ],
   '흙막이 가시설': [
     ['벽체', [['흙막이 공법', '', 'text'], ['CIP 직경', 'mm', 'num'], ['CIP 간격 (C.T.C)', 'mm', 'num'], ['CIP 콘크리트 강도 (fck)', 'MPa', 'num', 'min'], ['엄지말뚝 규격', '', 'text'], ['엄지말뚝 간격', 'mm', 'num'], ['토류판 두께', 'mm', 'num', 'min']]],
     ['지지', [['지지 공법', '', 'text'], ['띠장 규격', '', 'text'], ['버팀보 규격', '', 'text'], ['버팀보 수평 간격', 'm', 'num', 'max'], ['버팀보 단 간격 (수직)', 'm', 'num', 'max'], ['주형보 규격', '', 'text'], ['POST PILE 규격', '', 'text'], ['SIDE PILE 규격', '', 'text'], ['사보강재 규격', '', 'text'], ['어스앵커 간격', 'm', 'num', 'max']]],
@@ -6426,8 +6494,8 @@ const HWPX = (() => {
     const files = [
       ['mimetype', T('application/hwp+zip')],
       ['version.xml', T(HWPX_CONST.version)],
-      ['Contents/header.xml', T(HWPX_CONST.header)],
-      ['Contents/section0.xml', T(section(meta, photos))],
+      ['Contents/header.xml', T(meta.header || HWPX_CONST.header)],
+      ['Contents/section0.xml', T(meta.sec || section(meta, photos))],     // meta.sec: 사진대지 말고 다른 문서(제원표 등)
       ['Preview/PrvText.txt', T(String(meta.title || meta.band || '').slice(0, 1000))],
       ['settings.xml', T(`${XH}<ha:HWPApplicationSetting xmlns:ha="http://www.hancom.co.kr/hwpml/2011/app" xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0"><ha:CaretPosition listIDRef="0" paraIDRef="0" pos="0"/></ha:HWPApplicationSetting>`)],
       ['META-INF/container.rdf', T(HWPX_CONST.rdf)],
@@ -6437,7 +6505,7 @@ const HWPX = (() => {
     ].concat(photos.filter(p => p.bin).map(p => [`BinData/${p.bin}.${p.ext}`, p.bytes]));
     return zip(files);
   }
-  return { build, section };
+  return { build, section, para, text, cell, nid, esc, XH, NS, TW, PAD, PADV };
 })();
 
 /* 한글(HWPX) 현황 사진대지 — 사진대지 만들 때 자동으로 만들어 엑셀·PDF와 같은 드라이브 폴더에 저장 (11/26)
@@ -7345,7 +7413,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261130-0818';
+window.APP_VER = '20261130-0905';
 </script>
 </body>
 </html>
