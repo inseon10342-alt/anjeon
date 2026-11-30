@@ -1591,7 +1591,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261130-1146 · 2026-11-30 AE</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261130-1240 · 2026-11-30 AF</b></div>
       </section>
     </main>
   </div>
@@ -2962,7 +2962,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '규격 확인 중복 오류 수정 · 규격은 사이즈만';
+window.APP_NOTE = '보걸이·스티프너 등 부속재는 설치상태로 분류';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -5165,7 +5165,8 @@ function capSheet0(c, insp) {
   const ENDS = /(상태|확인|측정|현황|전경|점검|실시|여부|교육|관리|조치|흔적|누수|유출|침하|균열|시험|계측|일지|판|도로|구간|모습|작업)$/;
   const MEMBER = /띠장|WALE|버팀보|STRUT|엄지말뚝|H-?PILE|중간말뚝|POST ?PILE|SIDE ?PILE|주형보|사보강|RAKER|레이커|코너|CORNER|브래킷|브라켓|BRACKET|CAP ?BEAM|스티프너|STIFFENER|잭|JACK|수직재|수평재|경사재|대각재|가새|앵커|앙카|토류판|H-?BEAM|파이프|PIPE/i;
   const raw = capTail(c)[0];
-  if (!ENDS.test(raw) && !/C\.?I\.?P/i.test(c) && !/규격 확인/.test(c) && MEMBER.test(c)) {      // 부재 이름만 → 「○○ 규격 확인 (사이즈)」 (11/30)
+  const ACC = /스티프너|STIFFENER|잭|JACK|브래킷|브라켓|BRACKET|보걸이|ANGLE|앵글|볼트|BOLT/i;   // 부속재는 「설치상태」 (11/30)
+  if (!ENDS.test(raw) && !/C\.?I\.?P/i.test(c) && !/규격 확인/.test(c) && MEMBER.test(c) && !ACC.test(c)) {      // 부재 이름만 → 「○○ 규격 확인 (사이즈)」 (11/30)
     let nm = (capSheet.rev[nk(c)] || c).replace(/\s*설치상태$/, '').trim();
     const cap = nm + ' 규격 확인', v = capSize(nm, insp);
     return v ? `${cap} (${v})` : cap;
@@ -7628,7 +7629,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261130-1146';
+window.APP_VER = '20261130-1240';
 </script>
 </body>
 </html>
