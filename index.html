@@ -1324,7 +1324,7 @@ body>#dupAsk{display:none}
 .dwgv-nav span{font-size:15px;font-weight:600;color:#4E5968}
 .dwgv-act{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #F2F4F6;font-size:14px;color:#4E5968}
 .dwgv-act[hidden]{display:none}
-.dwgv-cap{flex:0 0 auto;height:36px;padding:0 12px;border:0;border-radius:10px;background:#E8F3FF;color:#1B64DA;font-weight:700;font-size:13px;margin-right:6px}.dwgv-cap[hidden]{display:none}
+.dwgv-top .dwgv-cap{flex:0 0 auto;width:auto;height:40px;padding:0 14px;white-space:nowrap;border-radius:12px;background:#E8F3FF;color:#1B64DA;font-weight:700;font-size:14px}.dwgv-cap[hidden]{display:none}
 #dcap{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .dcap-p{background:#fff;width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;border-radius:20px 20px 0 0}
 @media(min-width:1024px){#dcap{align-items:center}.dcap-p{border-radius:20px}}
@@ -1601,7 +1601,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261201-0929 · 2026-12-01 AI</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1025 · 2026-12-01 AJ</b></div>
       </section>
     </main>
   </div>
@@ -3136,7 +3136,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '도면 PDF 글자로 이 현장 캡션 만들기';
+window.APP_NOTE = '도면 「캡션 만들기」 버튼 글자 넘침 수정';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -7816,7 +7816,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261201-0929';
+window.APP_VER = '20261201-1025';
 </script>
 </body>
 </html>
