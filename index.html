@@ -1331,6 +1331,7 @@ body>#dupAsk{display:none}
 .dcap-h{padding:18px 20px 8px}.dcap-h b{display:block;font-size:18px;color:#191F28}.dcap-h span{font-size:13px;color:#6B7684}
 .dcap-b{overflow:auto;padding:4px 20px 8px;flex:1}.dcap-l{font-size:13px;color:#6B7684;margin:6px 0}
 .dcap-i{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #F2F4F6;font-size:15px;color:#191F28}.dcap-i input{width:20px;height:20px;margin-top:1px;flex:0 0 auto}
+.dcap-s{font-size:15px;font-weight:700;color:#191F28;margin:16px 0 4px}.dcap-s:first-child{margin-top:4px}.dcap-s small{display:block;font-size:12px;font-weight:400;color:#8B95A1;margin-top:2px}
 .dcap-i em{display:block;font-style:normal;font-size:12px;color:#8B95A1;margin-top:2px}
 #dcapT{width:100%;box-sizing:border-box;border:1px solid #E5E8EB;border-radius:12px;padding:10px;font:inherit;font-size:15px}
 .dcap-f{display:flex;gap:8px;justify-content:flex-end;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #F2F4F6}.dcap-f .btn{min-height:44px;padding:0 18px}
@@ -1601,7 +1602,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1031 · 2026-12-01 AL</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1036 · 2026-12-01 AM</b></div>
       </section>
     </main>
   </div>
@@ -1618,7 +1619,7 @@ body.dwg-on .fab{display:none!important}
 
 <div class="dwgv" id="dwgV" hidden>
   <div class="dwgv-top"><button class="dwgv-x" onclick="dwgClose()" aria-label="닫기"><svg class="ic"><use href="#i-back"/></svg></button><div class="dwgv-t"><b id="dwgVT"></b><small id="dwgVS"></small></div>
-    <button class="dwgv-cap" id="dwgVCap" onclick="dcapFromDwg()" hidden>캡션 만들기</button><button class="dwgv-z" onclick="dwgZoom((DWG.v||{z:1}).z/1.5)" aria-label="축소">－</button><button class="dwgv-z" onclick="dwgZoom((DWG.v||{z:1}).z*1.5)" aria-label="확대">＋</button></div>
+    <button class="dwgv-cap" id="dwgVCap" onclick="dcapFromDwg()" hidden>캡션 정리</button><button class="dwgv-z" onclick="dwgZoom((DWG.v||{z:1}).z/1.5)" aria-label="축소">－</button><button class="dwgv-z" onclick="dwgZoom((DWG.v||{z:1}).z*1.5)" aria-label="확대">＋</button></div>
   <div class="dwgv-body" id="dwgVB"><img id="dwgVI" alt=""></div>
   <div class="dwgv-nav" id="dwgVNav"><button id="dwgVPrev" onclick="dwgGo(-1)">‹ 이전 쪽</button><span id="dwgVN"></span><button id="dwgVNext" onclick="dwgGo(1)">다음 쪽 ›</button></div>
   <div class="dwgv-act" id="dwgVAct" hidden><label>공종 <select id="dwgVCat" onchange="dwgSetCat(this.value)"></select></label><button onclick="dwgDel()">지우기</button></div>
@@ -3012,7 +3013,7 @@ async function dwgUpload(input) {
       done++;
     }
     if (done) toast(`「${DWG.cat}」 도면 ${done}개를 올렸습니다`);
-    if (txt.some(t => t.length)) { const grp = grpOfText(DWG.cat), c = dcapMerge(txt, grp); if (c.length) setTimeout(() => dcapShow(c, grp, files.map(f => f.name.replace(/\.pdf$/i, '')).join(', ')), 300); }   // 12/01 현장 맞춤 캡션
+    if (txt.some(t => t.length)) { const grp = grpOfText(DWG.cat), c = dcapMerge(txt, grp), h = dcapHide(txt, grp); if (c.length || h.length) setTimeout(() => dcapShow(c, grp, files.map(f => f.name.replace(/\.pdf$/i, '')).join(', '), h), 300); }   // 12/01 현장 맞춤 캡션
   } catch (e) { toast('도면 올리기 실패 · ' + errMsg(e)); }
   finally { busy(false); dwgLoad(true); }
 }
@@ -3065,7 +3066,7 @@ function dcapFind(items, grp) {
     let best = '', bd = 1e9; for (const o of items) { const z = dcapSz(o.s); if (!z || o === it) continue;
       const dx = Math.abs(o.x - it.x), dy = it.y - o.y; if (dx > it.h * 18 || dy < -it.h * 1.2 || dy > it.h * 4) continue;
       const d = dx + Math.abs(dy) * 3; if (d < bd) { bd = d; best = z; } } return best; };
-  const site = shotLib.ok === true ? libView().caps.filter(c => c.sec === siteSec(grp)).map(c => c.t) : [];
+  const site = shotLib.ok === true ? libView().caps.filter(c => c.sec === siteSec(grp) && !c.t.startsWith(HIDE)).map(c => c.t) : [];
   const keys = new Set(base.concat(site).map(dcapKey).filter(Boolean));
   const push = (t, why) => { const k = shotNorm(t).replace(/\s+\([^()]*\)$/, ''), mk = dcapKey(k);
     if (have.has(k) || (mk && keys.has(mk)) || out.some(x => x.k === k)) return; out.push({ k, t, why }); };
@@ -3087,30 +3088,52 @@ async function dcapText(pdf) {
   return pages;
 }
 function dcapMerge(pages, grp) { const out = []; pages.forEach(items => dcapFind(items, grp).forEach(c => { if (!out.some(x => x.k === c.k)) out.push(c); })); return out; }
-/** 찾은 캡션 고르기 창 (PC·휴대폰 같이) */
-function dcapShow(cands, grp, title) {
+/** 이 현장에서 숨길 기본 캡션: 도면 글자에 그 부재·계측기가 없으면 후보 (12/01) — 「숨김:캡션」으로 이 현장 칸에 저장, 사진이 있으면 그대로 보임 */
+const DCAP_ABS = [[/C\.?I\.?P/i, /(^|[^A-Z])C\.?I\.?P(?![A-Z])/i],   // DCIP(수도관)는 C.I.P 아님
+  [/CAP\s*BEAM/i, /CAP\s*BEAM|캡\s*빔/i], [/RAKER|레이커/i, /RAKER|레이커/i], [/합성\s*버팀/, /합성\s*(버팀|STRUT)/i],
+  [/하중계/, /하중계/], [/지중경사계/, /경사계/], [/지하수위계/, /수위계/], [/변형률계/, /변형률계/], [/지표침하계/, /침하/], [/건물경사계/, /건물\s*경사/],
+  [/CORNER\s*STRUT/i, /CORNER|CONER|코너/i], [/ANGLE/i, /ANGLE|앵글|\bL-\s*\d/i], [/스티프너/, /STIF+E?NER|스티프너/i], [/잭\(JACK\)/, /잭|JACK/i],
+  [/BRACKET\(보걸이\)/, /BRACKET|브라?켓|브래킷|보걸이/i], [/토류판/, /토류판/]];
+const HIDE = '숨김:';
+const siteHidden = grp => shotLib.ok === true && state.svc ? libView().caps.filter(c => c.sec === siteSec(grp) && c.t.startsWith(HIDE)).map(c => c.t.slice(HIDE.length)) : [];
+function dcapHide(pages, grp) {
+  const all = pages.map(p => p.map(i => i.s.replace(/\s+/g, '')).join(' ')).join(' '), hid = new Set(siteHidden(grp));   // 「수 위 계」처럼 띄어 쓴 글자도 (조각끼리는 붙이지 않음)
+  const scan = all.length < 50;                  // 글자 없는 스캔 PDF면 새로 숨기자고 하지 않음
+  return (SHOT_CAPS[grp] || []).filter(t => { const r = DCAP_ABS.find(([a]) => a.test(t)); return hid.has(t) || (!scan && r && !r[1].test(all)); })
+    .map(t => ({ t, was: hid.has(t) }));
+}
+/** 이 현장 캡션 정리 창 (PC·휴대폰 같이): ① 도면에서 찾은 새 캡션 추가 ② 도면에 없는 기본 캡션 숨기기 ③ 직접 붙여넣기 */
+function dcapShow(cands, grp, title, hides) {
+  hides = hides || [];
   let w = $('#dcap'); if (!w) { w = document.createElement('div'); w.id = 'dcap'; document.body.appendChild(w); }
   const label = grp || '공통';
-  w.innerHTML = `<div class="dcap-p"><div class="dcap-h"><b>이 현장 캡션 만들기</b><span>${esc(title || '')} · ${esc(label)}</span></div>
-    <div class="dcap-b">${cands.length ? `<div class="dcap-l">도면에서 찾은 것 (기본 목록에 없는 것만) — 고른 것만 추가됩니다</div>` + cands.map((c, i) => `<label class="dcap-i"><input type="checkbox" checked data-i="${i}"><span>${esc(c.t)}<em>도면: ${esc(c.why)}</em></span></label>`).join('')
-      : `<div class="dcap-l">도면 글자에서 새로 넣을 캡션을 찾지 못했습니다 (기본 목록에 이미 있거나, 스캔 PDF라 글자가 없을 수 있습니다).</div>`}
-      <div class="dcap-l" style="margin-top:14px">직접 붙여넣기 (한 줄에 하나)</div><textarea id="dcapT" rows="4" placeholder="예) 복공판 설치상태&#10;CORNER STRUT 규격 확인 (H-300x300x10x15)"></textarea>
-      <div class="dcap-l">「${esc(label)}」 점검의 촬영 목록 「이 현장」 칸에 들어가고, 이 현장에서만 보입니다. 나중에 촬영 목록에서 고치거나 뺄 수 있습니다.</div></div>
-    <div class="dcap-f"><button class="btn ghost" onclick="$('#dcap').remove()">닫기</button><button class="btn pri" onclick="dcapSave()">추가</button></div></div>`;
-  dcapShow.c = { cands, grp };
+  w.innerHTML = `<div class="dcap-p"><div class="dcap-h"><b>이 현장 캡션 정리</b><span>${esc(title || '')} · ${esc(label)}</span></div>
+    <div class="dcap-b"><div class="dcap-s">① 추가할 캡션 <small>도면에서 찾은 것 중 기본 목록에 없는 것</small></div>${cands.length ? cands.map((c, i) => `<label class="dcap-i"><input type="checkbox" checked data-i="${i}"><span>${esc(c.t)}<em>도면: ${esc(c.why)}</em></span></label>`).join('')
+      : `<div class="dcap-l">새로 넣을 캡션이 없습니다 (기본 목록에 이미 있거나, 스캔 PDF라 글자가 없을 수 있습니다).</div>`}
+      <div class="dcap-s">② 이 현장에서 숨길 기본 캡션 <small>도면에 없는 부재·계측기 — 체크한 것만 숨김, 찍은 사진이 있으면 그대로 보임</small></div>${hides.length ? hides.map((h, i) => `<label class="dcap-i"><input type="checkbox" checked data-h="${i}"><span>${esc(h.t)}<em>${h.was ? '지금 숨겨져 있음 — 체크를 풀면 다시 보임' : '도면에 없음'}</em></span></label>`).join('')
+      : `<div class="dcap-l">숨길 기본 캡션이 없습니다.</div>`}
+      <div class="dcap-s">③ 직접 붙여넣기 <small>한 줄에 하나</small></div><textarea id="dcapT" rows="3" placeholder="예) 복공판 설치상태&#10;CORNER STRUT 규격 확인 (H-300x300x10x15)"></textarea>
+      <div class="dcap-l">「${esc(label)}」 점검 촬영 목록에 반영되고, 이 현장에서만 적용됩니다. 다른 점검자 휴대폰에도 같이 보입니다.</div></div>
+    <div class="dcap-f"><button class="btn ghost" onclick="$('#dcap').remove()">닫기</button><button class="btn pri" onclick="dcapSave()">저장</button></div></div>`;
+  dcapShow.c = { cands, grp, hides };
 }
 async function dcapSave() {
-  const { cands, grp } = dcapShow.c || {}; if (!cands) return;
+  const { cands, grp, hides = [] } = dcapShow.c || {}; if (!cands) return;
   const pick = [...document.querySelectorAll('#dcap input[data-i]:checked')].map(b => cands[+b.dataset.i].t)
     .concat(String($('#dcapT').value || '').split(/\n/).map(shotNorm).filter(Boolean));
-  if (!pick.length) { toast('추가할 캡션을 고르세요'); return; }
-  if (shotLib.ok !== true) { toast('캡션 공용 목록에 연결된 뒤 추가할 수 있습니다 (새 Code.gs 필요)'); return; }
-  const sec = siteSec(grp), have = new Set(libView().caps.filter(c => c.sec === sec).map(c => shotNorm(c.t)));
-  let n = 0;
-  try { busy('이 현장 캡션 추가하는 중...');
+  const hOn = new Set([...document.querySelectorAll('#dcap input[data-h]:checked')].map(b => hides[+b.dataset.h].t));
+  const hAdd = hides.filter(h => !h.was && hOn.has(h.t)), hDel = hides.filter(h => h.was && !hOn.has(h.t));
+  if (!pick.length && !hAdd.length && !hDel.length) { toast('바뀐 것이 없습니다'); return; }
+  if (shotLib.ok !== true) { toast('캡션 공용 목록에 연결된 뒤 저장할 수 있습니다 (새 Code.gs 필요)'); return; }
+  const sec = siteSec(grp), mine = libView().caps.filter(c => c.sec === sec), have = new Set(mine.map(c => shotNorm(c.t)));
+  let n = 0, nh = 0, nu = 0;
+  try { busy('이 현장 캡션 저장하는 중...');
     for (const t of pick) { if (t.length > 80 || have.has(shotNorm(t))) continue; await libOp({ op: 'addCap', sec, t }, `이 현장 캡션 · ${t}`); have.add(shotNorm(t)); n++; }
-  } catch (e) { toast('추가 실패 · ' + errMsg(e)); return; } finally { busy(false); }
-  $('#dcap').remove(); toast(n ? `이 현장 캡션 ${n}개를 추가했습니다` : '이미 있는 캡션입니다');
+    for (const h of hAdd) { const t = HIDE + h.t; if (have.has(t)) continue; await libOp({ op: 'addCap', sec, t }, `이 현장 숨김 · ${h.t}`); have.add(t); nh++; }
+    for (const h of hDel) { const c = mine.find(x => x.t === HIDE + h.t); if (c && !c.tmp) { await libOp({ op: 'delCap', id: c.id }, `이 현장 숨김 풀기 · ${h.t}`); nu++; } }
+  } catch (e) { toast('저장 실패 · ' + errMsg(e)); return; } finally { busy(false); }
+  $('#dcap').remove();
+  toast([n && `캡션 ${n}개 추가`, nh && `${nh}개 숨김`, nu && `${nu}개 다시 보임`].filter(Boolean).join(' · ') || '이미 반영되어 있습니다');
 }
 /** 올려 둔 PDF 도면으로 다시 만들기 (보기 화면 「캡션 만들기」) */
 async function dcapFromDwg() {
@@ -3120,7 +3143,7 @@ async function dcapFromDwg() {
   try { busy('도면 글자 읽는 중...');
     const u = await run('getPhoto', d.grp), b = Uint8Array.from(atob(String(u).split(',')[1] || ''), c => c.charCodeAt(0));
     const lib = await pdfLib(), pdf = await lib.getDocument({ data: b }).promise, grp = grpOfText(d.cat);
-    busy(false); dcapShow(dcapMerge(await dcapText(pdf), grp), grp, d.title);
+    const pages = await dcapText(pdf); busy(false); dcapShow(dcapMerge(pages, grp), grp, d.title, dcapHide(pages, grp));
   } catch (e) { busy(false); toast('도면 글자를 읽지 못했습니다 · ' + errMsg(e)); }
 }
 
@@ -3142,7 +3165,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '이 현장 캡션: CORNER STRUT는 버팀보와 따로';
+window.APP_NOTE = '이 현장 캡션 정리: 도면에 없는 기본 캡션 숨기기';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -5446,7 +5469,7 @@ function shotEntries(insp = shot.insp, custom = shotCustom) {
   SHOT_CAPS['공통'].forEach(t => add(t, 'plan', '공통'));
   libOf('공통').forEach(c => add(c.t, 'lib', '공통', c.t, c));
   if (grp) { SHOT_CAPS[grp].forEach(t => add(withSpec(t, grp), 'plan', grp, t)); libOf(grp).forEach(c => add(c.t, 'lib', grp, c.t, c)); }
-  if (lib && state.svc) [grp, '공통'].filter((g, i, a) => a.indexOf(g) === i).forEach(g => libOf(siteSec(g)).forEach(c => add(c.t, 'lib', '이 현장', c.t, c)));   // 12/01 현장 맞춤
+  if (lib && state.svc) [grp, '공통'].filter((g, i, a) => a.indexOf(g) === i).forEach(g => libOf(siteSec(g)).forEach(c => { if (!c.t.startsWith(HIDE)) add(c.t, 'lib', '이 현장', c.t, c); }));   // 12/01 현장 맞춤
   if (lib) lib.filters.forEach(f => libOf(f.name).forEach(c => add(c.t, 'lib', f.name, c.t, c, true)));
   custom.forEach(t => add(t, 'custom', '직접 추가'));
   const items = srv.items.filter(o => o.insp === insp && o.kind === '현황' && !o.del), used = new Set();
@@ -5454,6 +5477,8 @@ function shotEntries(insp = shot.insp, custom = shotCustom) {
     const keys = new Set([e.t, e.base].concat(SHOT_ALIAS[e.base] || [], (e.lib && e.lib.old) || []).map(shotNorm)), b = shotNorm(e.base);
     e.os = items.filter(o => !used.has(o.id) && (keys.has(shotNorm(o.caption)) || (e.base !== e.t && shotNorm(o.caption).startsWith(b + ' ('))));
     e.os.forEach(o => used.add(o.id)); });
+  { const hid = new Set(lib && state.svc && grp ? siteHidden(grp) : []);   // 이 현장에서 숨긴 기본 캡션 (찍은 사진이 있으면 그대로)
+    if (hid.size) for (let i = plan.length - 1; i >= 0; i--) if (plan[i].src === 'plan' && hid.has(plan[i].base) && !plan[i].os.length) plan.splice(i, 1); }
   const rest = items.filter(o => !used.has(o.id)), byCap = {};
   rest.forEach(o => { const k = shotNorm(o.caption) || '(캡션 없음)'; (byCap[k] = byCap[k] || []).push(o); });
   Object.entries(byCap).forEach(([t, os]) => plan.push({ t, src: 'item', sec: '그 밖에 찍은 사진', os }));
@@ -7822,7 +7847,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261201-1031';
+window.APP_VER = '20261201-1036';
 </script>
 </body>
 </html>
