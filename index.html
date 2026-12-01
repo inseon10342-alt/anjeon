@@ -1591,7 +1591,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261130-1831 · 2026-11-30 AG</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261201-0914 · 2026-12-01 AH</b></div>
       </section>
     </main>
   </div>
@@ -2148,7 +2148,7 @@ const T0 = performance.now();
 const GAS = !!(window.google && google.script && google.script.run);
 const API = (window.APP_CFG && window.APP_CFG.api) || '';
 const LS_CODE = 'fieldApp.code';
-const LONG_FN = /^(anaImport|anaGet|uploadPhoto|hwpxPart|buildInspection|buildContinue|syncNow|exportCompare|getPhoto|restoreBackup|backupNow|createSampleData)$/;
+const LONG_FN = /^(anaImport|anaGet|uploadPhoto|hwpxPart|dwgPart|buildInspection|buildContinue|syncNow|exportCompare|getPhoto|restoreBackup|backupNow|createSampleData)$/;
 function run(fn, ...args) {
   const t = performance.now(), sv = SAVE_FN.test(fn);
   if (sv) { saveSt.busy++; renderSaveSt(); }
@@ -2977,17 +2977,20 @@ async function dwgUpload(input) {
       if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) {
         busy(`PDF 여는 중... (${title})`);
         const lib = await pdfLib(), pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
-        busy(`원본 PDF 올리는 중... (${title})`);
-        const o = await dwgSend(f, { orig: 1, mime: 'application/pdf', name: f.name, title });
-        for (let p = 1; p <= pdf.numPages; p++) {
-          busy(`${title} · ${p}/${pdf.numPages}쪽 이미지로 바꿔 올리는 중...`);
-          const pg = await pdf.getPage(p), v1 = pg.getViewport({ scale: 1 }), sc = Math.min(4, 3000 / Math.max(v1.width, v1.height));
+        // 12/01 빠르게: 원본 PDF 올리기와 쪽 그리기를 동시에, 쪽 이미지는 3장씩 함께 올림 (휴대폰 메모리 때문에 3장까지만 대기)
+        const N = pdf.numPages, orig = dwgSend(f, { orig: 1, mime: 'application/pdf', name: f.name, title }), fly = new Set(); let sent = 0, err = null;
+        const tick = () => busy(`${title} · ${sent}/${N}쪽 올림 (쪽마다 이미지로 바꿔 올리는 중)`); tick();
+        for (let p = 1; p <= N && !err; p++) {
+          const pg = await pdf.getPage(p), v1 = pg.getViewport({ scale: 1 }), sc = Math.min(4, 2800 / Math.max(v1.width, v1.height));
           const vp = pg.getViewport({ scale: sc }), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
           const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-          await pg.render({ canvasContext: g, viewport: vp }).promise;
-          const jb = await new Promise(res => c.toBlob(res, 'image/jpeg', .85)); c.width = c.height = 0;
-          await dwgSend(jb, { mime: 'image/jpeg', title, page: p, grp: o.file, name: `${title}_${p}쪽.jpg` });
+          await pg.render({ canvasContext: g, viewport: vp }).promise; pg.cleanup();
+          const jb = await new Promise(res => c.toBlob(res, 'image/jpeg', .8)); c.width = c.height = 0;
+          const t = orig.then(o => dwgSend(jb, { mime: 'image/jpeg', title, page: p, grp: o.file, name: `${title}_${p}쪽.jpg` }))
+            .then(() => { sent++; tick(); }, e => { err = err || e; }).finally(() => fly.delete(t));
+          fly.add(t); if (fly.size >= 3) await Promise.race(fly);
         }
+        await Promise.all(fly); await orig; if (err) throw err;
       } else if (/^image\/(png|jpe?g)$/i.test(f.type) || /\.(png|jpe?g)$/i.test(f.name)) {
         busy(`도면 올리는 중... (${title})`);
         let b = f, mime = /png/i.test(f.type || f.name) ? 'image/png' : 'image/jpeg';
@@ -3020,7 +3023,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '비계 개요표(한글) 자동 생성 추가';
+window.APP_NOTE = '도면 PDF 올리기 빠르게 (쪽 3장씩 동시에)';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -7697,7 +7700,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261130-1831';
+window.APP_VER = '20261201-0914';
 </script>
 </body>
 </html>
