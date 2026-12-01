@@ -1602,7 +1602,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1116 · 2026-12-01 AP</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1119 · 2026-12-01 AQ</b></div>
       </section>
     </main>
   </div>
@@ -3165,7 +3165,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '제원 붙여넣기: 「수직재」가 「수직재 간격」 칸에 들어가던 오류 수정';
+window.APP_NOTE = '비계: 제원 항목을 촬영 캡션으로 (규격·간격·길이 값 포함)';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -5342,7 +5342,7 @@ const GUBUN_RULES = [
   [2, /미세먼지|소음측정기|소음 ?측정기|진동측정기/],             // 11/30: 미세먼지·소음측정기 설치상태 → 공사장 주변 안전조치                                       // 11/30: 설치상태 전경은 「주요 부재별 외관조사 결과」
   [4, /보호구|안전교육|교육일지|CCTV|모니터링|비상|소방시설|지적사항|시정조치|시정 완료|자체 ?점검|안전관리조직|안전현수막|출입통제|접근통제|신호수|작업반경/],
   [1, /측정|시험|계측|경사계|수위계|변형률계|하중계|침하계|수직도|품질/],
-  [1, /규격 확인|제원 확인|규격 측정|두께 측정|간격 확인|\d+ ?cm ?이상/],     // 11/30: 「폭 40cm 이상」 같은 치수 확인도 측정자료              // 11/30: 부재 규격 확인·측정 → 「조사, 시험 및 측정자료의 검토」
+  [1, /규격 확인|제원 확인|규격 측정|두께 측정|간격 확인|(길이|깊이|폭|높이) 확인|\d+ ?cm ?이상/],     // 11/30: 「폭 40cm 이상」 같은 치수 확인도 측정자료              // 11/30: 부재 규격 확인·측정 → 「조사, 시험 및 측정자료의 검토」
   [2, /현장 전경|주변도로|인접 건축물|인접건축물|공사안내판|세륜|가설울타리|안전표지판|보행자|교통|미세먼지|소음|진동|분진|방진|방음|살수|균열|침하|지반|매설물|토사|누수|용수|지하수|인접 건축물 보호/],
   [3, /설치상태 전경|계단|난간|분전반|위험물|개구부|추락|임시|낙하물|안전망|비계|발판|가설/]
 ];
@@ -5454,6 +5454,36 @@ function shotMatVal(kw, sps) {
   }
   return '';
 }
+/** 비계 제원 → 캡션 (12/01): 기본 목록 캡션엔 제원 값을 괄호로 붙이고, 기본 목록에 없는 제원 항목은 「○○ 규격 측정 / ○○ 확인 (값)」 캡션으로 더함
+ *  · 개요 값(형식·설치 높이·층수·하중·풍속 등)과 숫자 없는 기준(KS·인증품)은 캡션으로 만들지 않음 · 제원이 바뀌면 캡션 값도 바뀜(찍은 사진은 그대로 셈) */
+function bgSpecCaps() {
+  const sps = (srv.specs || []).filter(x => !x.del && (!x.code || x.code === state.svc) && x.cat === '비계');
+  const val = {}, extra = [], ord = [];
+  const cm = v => String(v).replace(/(\d)\s+(mm|m|kN|kg|cm)\b/g, '$1$2').replace(/(?<![\d.,])\d{4,}(?:\.\d+)?/g, d => Number(d).toLocaleString('en-US'));
+  const SKIP = /비계\s*형식|^(비계\s*)?설치\s*높이$|층수|작업\s*하중|충실률|풍속|적재|^강관\s*\(?부재\)?\s*규격$/;
+  const put = (key, base, q, v) => { const k = key; if (!val[k]) { val[k] = { base, vs: [] }; ord.push(k); } val[k].vs.push((q ? q + ' ' : '') + v); };
+  for (const sp of sps) for (const it of (sp.items || [])) {
+    const lb = shotNorm(it.label), raw = String(it.std || '').trim(); if (!lb || !raw || SKIP.test(lb) || /KS\s*F|인증/.test(raw) || !/\d/.test(raw)) continue;
+    const v = cm(/^[\d.,]+$/.test(raw) ? raw + (it.unit || '') : raw), name = lb.replace(/\s*\(([^)]*)\)\s*/g, ' ').replace(/\s+/g, ' ').trim(), qual = (lb.match(/\(([^)]*)\)/) || [])[1] || '';
+    if (/간격|길이|깊이|폭|높이/.test(lb)) {                                   // 치수 → 「○○ 확인 (값)」
+      if (/^수직재\s*간격/.test(lb)) { put('수직재 간격 확인', 1, qual.replace(/\s/g, ''), v); continue; }
+      if (/벽\s*(연결|이음)/.test(lb) && /간격/.test(lb)) { put('벽이음재 설치간격 확인', 1, [name.replace(/벽\s*(연결용?\s*철물|이음재?)|간격/g, '').trim(), qual ? `(${cm(qual)})` : ''].filter(Boolean).join(' '), v); continue; }
+      if (/^작업발판\s*폭/.test(lb)) { put('작업발판 폭 40cm 이상 확인', 1, '', v); continue; }
+      if (/안전난간\s*높이|상부\s*난간/.test(lb)) { put('안전난간 상부난간대 90cm 이상 확인', 1, '', v); continue; }
+      const sp2 = name.match(/^(.*?)\s*(\d+\s*SPAN)\s*(.*)$/i), nm = sp2 ? (sp2[1] + ' ' + sp2[3]).replace(/\s+/g, ' ').trim() : name;
+      put(nm + ' 확인', 0, [sp2 ? sp2[2].replace(/\s/g, '') : '', qual].filter(Boolean).join(' '), v); continue;
+    }
+    if (/^수직재$|^수직재\s*규격|^수평재/.test(lb)) continue;                  // 기본 목록 「수직재·수평재 규격 측정」이 제원 규격을 씀
+    const m = raw.match(HM_SPEC_RE) || raw.match(/\bM\d{2}\b/), sz = m ? m[0].trim() : '';
+    if (!sz) continue;
+    const rest = cm(raw.replace(m[0], '').replace(/\((SGT|SS|STK|SM)[^)]*\)/gi, '').trim());
+    const nm = lb.replace(/\s*규격$/, '').replace(/\s+\(/g, '(');
+    put(nm + (/^[ΦφØø∅HLC□]/.test(sz) ? ' 규격 측정' : ' 규격 확인'), 0, '', sz + (rest ? ', ' + rest : ''));
+  }
+  const out = { val: {}, extra: [] };
+  ord.forEach(k => { const t = val[k].vs.join(' · '); if (val[k].base) out.val[k] = t; else out.extra.push([k, t]); });
+  return out;
+}
 /** 점검유형(없으면 점검항목 이름)으로 공종 찾기 */
 function shotGroup(insp) { const m = meta(insp); return grpOfText((m.type || '') + ' ' + insp); }
 function grpOfText(t) {
@@ -5468,7 +5498,8 @@ function shotEntries(insp = shot.insp, custom = shotCustom) {
   const lib = shotLib.ok === true ? libView() : null, libOf = sec => lib ? lib.caps.filter(c => c.sec === sec) : [];
   SHOT_CAPS['공통'].forEach(t => add(t, 'plan', '공통'));
   libOf('공통').forEach(c => add(c.t, 'lib', '공통', c.t, c));
-  if (grp) { SHOT_CAPS[grp].forEach(t => add(withSpec(t, grp), 'plan', grp, t)); libOf(grp).forEach(c => add(c.t, 'lib', grp, c.t, c)); }
+  const bgs = grp === '비계' ? bgSpecCaps() : null;                         // 12/01 비계: 제원 값·제원 항목 캡션
+  if (grp) { SHOT_CAPS[grp].forEach(t => add(bgs && bgs.val[t] ? `${t} (${bgs.val[t]})` : withSpec(t, grp), 'plan', grp, t)); if (bgs) bgs.extra.forEach(([t, v]) => add(`${t} (${v})`, 'plan', grp, t)); libOf(grp).forEach(c => add(c.t, 'lib', grp, c.t, c)); }
   if (lib && state.svc) [grp, '공통'].filter((g, i, a) => a.indexOf(g) === i).forEach(g => libOf(siteSec(g)).forEach(c => { if (!c.t.startsWith(HIDE)) add(c.t, 'lib', '이 현장', c.t, c); }));   // 12/01 현장 맞춤
   if (lib) lib.filters.forEach(f => libOf(f.name).forEach(c => add(c.t, 'lib', f.name, c.t, c, true)));
   custom.forEach(t => add(t, 'custom', '직접 추가'));
@@ -7849,7 +7880,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261201-1116';
+window.APP_VER = '20261201-1119';
 </script>
 </body>
 </html>
