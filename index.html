@@ -1601,7 +1601,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1025 · 2026-12-01 AJ</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1027 · 2026-12-01 AK</b></div>
       </section>
     </main>
   </div>
@@ -3051,6 +3051,11 @@ const DCAP_RULES = [
   [/집수정/, '집수정 설치상태'],
   [/차수\s*그라우팅|\bJSP\b|\bL\.?W\b/, '차수 그라우팅 시공상태'],
 ];
+// 같은 부재 다른 이름 (띠장=WALE, 버팀보=STRUT …) — 기본 목록에 같은 부재·같은 종류(규격/설치)가 있으면 후보에서 뺌 (12/01)
+const DCAP_SYN = [[/띠장|WALE/i, '띠장'], [/버팀보|버팀대|STRUT|스트럿/i, '버팀보'], [/중간말뚝|POST\s*PILE/i, '중간말뚝'], [/엄지말뚝|H-?PILE/i, '엄지말뚝'],
+  [/보걸이|브라?켓|브래킷|BRACKET/i, '브라켓'], [/잭|JACK/i, '잭'], [/토류판/, '토류판'], [/RAKER|레이커/i, '레이커'], [/ANGLE|앵글/i, '앵글'],
+  [/스티프너|STIFFENER/i, '스티프너'], [/CAP\s*BEAM/i, '캡빔'], [/C\.?I\.?P/i, 'CIP'], [/경사계/, '경사계'], [/수위계/, '수위계'], [/침하계/, '침하계'], [/변형률계/, '변형률계'], [/하중계/, '하중계']];
+const dcapKey = t => { const m = (DCAP_SYN.find(([re]) => re.test(t)) || [])[1]; return m ? m + '|' + (/규격|간격|측정|두께/.test(t) ? '규격' : '설치') : ''; };
 /** 도면 글자 조각들 → 캡션 후보 [{t, why}] (공종 기본·공통·이미 있는 이 현장 캡션은 뺌) */
 function dcapFind(items, grp) {
   const base = (SHOT_CAPS[grp] || []).concat(SHOT_CAPS['공통']), baseTxt = base.join(' | '), out = [];
@@ -3059,16 +3064,16 @@ function dcapFind(items, grp) {
     let best = '', bd = 1e9; for (const o of items) { const z = dcapSz(o.s); if (!z || o === it) continue;
       const dx = Math.abs(o.x - it.x), dy = it.y - o.y; if (dx > it.h * 18 || dy < -it.h * 1.2 || dy > it.h * 4) continue;
       const d = dx + Math.abs(dy) * 3; if (d < bd) { bd = d; best = z; } } return best; };
-  const push = (t, why) => { const k = shotNorm(t).replace(/\s+\([^()]*\)$/, ''); if (have.has(k) || out.some(x => x.k === k)) return; out.push({ k, t, why }); };
+  const site = shotLib.ok === true ? libView().caps.filter(c => c.sec === siteSec(grp)).map(c => c.t) : [];
+  const keys = new Set(base.concat(site).map(dcapKey).filter(Boolean));
+  const push = (t, why) => { const k = shotNorm(t).replace(/\s+\([^()]*\)$/, ''), mk = dcapKey(k);
+    if (have.has(k) || (mk && keys.has(mk)) || out.some(x => x.k === k)) return; out.push({ k, t, why }); };
   for (const [re, cap, sz, skip] of DCAP_RULES) {
     if (skip && skip.test(baseTxt)) continue;
     const hit = items.find(it => re.test(it.s)); if (!hit) continue;
     const z = sz ? (items.filter(it => re.test(it.s)).map(near).find(Boolean) || '') : '';
     push(z ? `${cap} (${z})` : cap, hit.s.trim().slice(0, 40));
   }
-  // 띠장이 단마다 규격이 다르면 단별로 (예: WALE (1~2단) H 300… / WALE (3단) H 350…)
-  const wl = items.filter(it => /WALE|띠장/i.test(it.s) && /\d\s*(~|-)?\s*\d?\s*단/.test(it.s)).map(it => ({ st: (it.s.match(/(\d(?:\s*[~-]\s*\d)?)\s*단/) || [])[1].replace(/\s/g, ''), z: near(it) })).filter(w => w.z);
-  if (new Set(wl.map(w => w.z)).size > 1) wl.forEach(w => push(`띠장(WALE) ${w.st}단 규격 확인 (${w.z})`, `WALE ${w.st}단`));
   return out;
 }
 /** PDF(파일·바이트) → 글자 조각 [{s,x,y,h}] — 쪽마다 따로 (위치 비교는 같은 쪽 안에서만) */
@@ -3136,7 +3141,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '도면 「캡션 만들기」 버튼 글자 넘침 수정';
+window.APP_NOTE = '이 현장 캡션: 기본 목록과 같은 부재(띠장=WALE 등)는 빼기';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -7816,7 +7821,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261201-1025';
+window.APP_VER = '20261201-1027';
 </script>
 </body>
 </html>
