@@ -1601,7 +1601,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1027 · 2026-12-01 AK</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1031 · 2026-12-01 AL</b></div>
       </section>
     </main>
   </div>
@@ -3052,7 +3052,8 @@ const DCAP_RULES = [
   [/차수\s*그라우팅|\bJSP\b|\bL\.?W\b/, '차수 그라우팅 시공상태'],
 ];
 // 같은 부재 다른 이름 (띠장=WALE, 버팀보=STRUT …) — 기본 목록에 같은 부재·같은 종류(규격/설치)가 있으면 후보에서 뺌 (12/01)
-const DCAP_SYN = [[/띠장|WALE/i, '띠장'], [/버팀보|버팀대|STRUT|스트럿/i, '버팀보'], [/중간말뚝|POST\s*PILE/i, '중간말뚝'], [/엄지말뚝|H-?PILE/i, '엄지말뚝'],
+const DCAP_SYN = [[/띠장|WALE/i, '띠장'], [/CORNER\s*STRUT|CONER\s*STRUT|코너\s*(버팀|스트럿)/i, '코너버팀보'], [/버팀보|버팀대|STRUT|스트럿/i, '버팀보'],   // 코너 버팀보는 버팀보와 따로
+  [/중간말뚝|POST\s*PILE/i, '중간말뚝'], [/엄지말뚝|H-?PILE/i, '엄지말뚝'],
   [/보걸이|브라?켓|브래킷|BRACKET/i, '브라켓'], [/잭|JACK/i, '잭'], [/토류판/, '토류판'], [/RAKER|레이커/i, '레이커'], [/ANGLE|앵글/i, '앵글'],
   [/스티프너|STIFFENER/i, '스티프너'], [/CAP\s*BEAM/i, '캡빔'], [/C\.?I\.?P/i, 'CIP'], [/경사계/, '경사계'], [/수위계/, '수위계'], [/침하계/, '침하계'], [/변형률계/, '변형률계'], [/하중계/, '하중계']];
 const dcapKey = t => { const m = (DCAP_SYN.find(([re]) => re.test(t)) || [])[1]; return m ? m + '|' + (/규격|간격|측정|두께/.test(t) ? '규격' : '설치') : ''; };
@@ -3141,7 +3142,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '이 현장 캡션: 기본 목록과 같은 부재(띠장=WALE 등)는 빼기';
+window.APP_NOTE = '이 현장 캡션: CORNER STRUT는 버팀보와 따로';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -7821,7 +7822,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261201-1027';
+window.APP_VER = '20261201-1031';
 </script>
 </body>
 </html>
