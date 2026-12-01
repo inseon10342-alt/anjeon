@@ -1602,7 +1602,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1103 · 2026-12-01 AO</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1116 · 2026-12-01 AP</b></div>
       </section>
     </main>
   </div>
@@ -3165,7 +3165,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '비계 개요표: 「수평재 (장선·띠장)」 칸 인식 · 재질 표기 빼기';
+window.APP_NOTE = '제원 붙여넣기: 「수직재」가 「수직재 간격」 칸에 들어가던 오류 수정';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -6362,7 +6362,7 @@ function spPasteToggle() { const b = $('#spPaste'); b.hidden = !b.hidden; if (!b
 function spPasteApply() {
   const txt = $('#spPasteT').value; if (!txt.trim()) { toast('붙여넣을 내용이 없습니다'); return; }
   const nk = t => String(t || '').replace(/[\s()（）·.]/g, '').toLowerCase();
-  let fill = 0, add = 0;
+  let fill = 0, add = 0; const done = new Set();
   txt.split(/\r?\n/).forEach(line => {
     let L = line.trim(); if (!L || /^[-|:\s]+$/.test(L)) return;
     let parts;
@@ -6372,8 +6372,10 @@ function spPasteApply() {
     let [label, val, unit] = parts; label = String(label || '').replace(/^[-*•\d.)\s]+/, '').trim(); val = String(val || '').trim(); unit = String(unit || '').trim();
     if (!label || !val || /^(항목|칸)$/.test(label) || /^(기준값|입력값|값)$/.test(val)) return;
     if (/^[–—-]$/.test(unit)) unit = '';
-    let x = sp.items.find(y => nk(y.label) === nk(label)) || sp.items.find(y => nk(y.label) && (nk(y.label).includes(nk(label)) || nk(label).includes(nk(y.label))));
-    if (!x) { x = { k: uid().slice(0, 8), label, unit: '', type: 'text', std: '', mode: 'eq', tol: '', note: '' }; sp.items.push(x); add++; } else fill++;
+    // 12/01: 비슷한 이름으로 찾을 때는 「간격·높이·폭…」 같은 말이 같아야 같은 칸 (「수직재」가 「수직재 간격」 칸에 들어가 덮어쓰던 오류) · 이번에 채운 칸은 다시 안 씀
+    const dw = t => (nk(t).match(/간격|높이|폭|길이|깊이|두께|층수|수량|개수|하중|강도|풍속|적재/g) || []).sort().join(',');
+    let x = sp.items.find(y => nk(y.label) === nk(label)) || sp.items.find(y => nk(y.label) && !done.has(y) && dw(y.label) === dw(label) && (nk(y.label).includes(nk(label)) || nk(label).includes(nk(y.label))));
+    if (!x) { x = { k: uid().slice(0, 8), label, unit: '', type: 'text', std: '', mode: 'eq', tol: '', note: '' }; sp.items.push(x); add++; } else fill++; done.add(x);
     if (!unit && x.unit) { const re = new RegExp('\\s*' + x.unit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'); val = val.replace(re, ''); }
     val = val.replace(/^(fck|fy|ctc|c\.t\.c)\s*[=:]\s*(?=[\d.])/i, '');
     const num = val.match(/^([\d.,]+)\s*([a-zA-Z㎡㎜㎝%°]*)$/);
@@ -7847,7 +7849,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261201-1103';
+window.APP_VER = '20261201-1116';
 </script>
 </body>
 </html>
