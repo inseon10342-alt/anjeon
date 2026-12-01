@@ -1602,7 +1602,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1036 · 2026-12-01 AM</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1101 · 2026-12-01 AN</b></div>
       </section>
     </main>
   </div>
@@ -3165,7 +3165,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '이 현장 캡션 정리: 도면에 없는 기본 캡션 숨기기';
+window.APP_NOTE = '사진대지 빈 칸에도 「내용」 표시';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -6845,7 +6845,7 @@ const HWPX = (() => {
       const ph = x => para(x ? (x.bin ? pic(x.bin, x.w, x.h, x.dw, x.dh) : text('(사진 없음)')) : text(''), { pr: 21, ch: 10 });
       rows.push(`<hp:tr>${cell(0, r, PH_W, R_PH, ph(a), { span: 2 })}${cell(2, r, PH_W2, R_PH, ph(b), { span: 2 })}</hp:tr>`);
       rows.push(`<hp:tr>${cell(0, r + 1, LB_W, R_CAP, para(text('내용'), { pr: 21, ch: 9 }))}${cell(1, r + 1, TX_W, R_CAP, para(text(a ? a.cap : ''), { pr: 22, ch: 10 }))}`
-        + `${cell(2, r + 1, LB_W2, R_CAP, para(text(b ? '내용' : ''), { pr: 20, ch: 9 }))}${cell(3, r + 1, TX_W2, R_CAP, para(text(b ? b.cap : ''), { pr: 22, ch: 10 }))}</hp:tr>`);
+        + `${cell(2, r + 1, LB_W2, R_CAP, para(text('내용'), { pr: 20, ch: 9 }))}${cell(3, r + 1, TX_W2, R_CAP, para(text(b ? b.cap : ''), { pr: 22, ch: 10 }))}</hp:tr>`);
     }
     const H = R_HEAD + pairs * (R_PH + R_CAP);
     return `<hp:tbl id="${nid()}" zOrder="0" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="TABLE" repeatHeader="1" rowCnt="${1 + pairs * 2}" colCnt="4" cellSpacing="0" borderFillIDRef="3" noAdjust="1"><hp:sz width="${TW}" widthRelTo="ABSOLUTE" height="${H}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="0" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="141" right="141" top="141" bottom="141"/><hp:inMargin left="${PAD}" right="${PAD}" top="${PADV}" bottom="${PADV}"/>${rows.join('')}</hp:tbl>`;
@@ -7847,7 +7847,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261201-1036';
+window.APP_VER = '20261201-1101';
 </script>
 </body>
 </html>
