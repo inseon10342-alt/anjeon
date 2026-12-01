@@ -1324,6 +1324,16 @@ body>#dupAsk{display:none}
 .dwgv-nav span{font-size:15px;font-weight:600;color:#4E5968}
 .dwgv-act{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #F2F4F6;font-size:14px;color:#4E5968}
 .dwgv-act[hidden]{display:none}
+.dwgv-cap{flex:0 0 auto;height:36px;padding:0 12px;border:0;border-radius:10px;background:#E8F3FF;color:#1B64DA;font-weight:700;font-size:13px;margin-right:6px}.dwgv-cap[hidden]{display:none}
+#dcap{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.dcap-p{background:#fff;width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;border-radius:20px 20px 0 0}
+@media(min-width:1024px){#dcap{align-items:center}.dcap-p{border-radius:20px}}
+.dcap-h{padding:18px 20px 8px}.dcap-h b{display:block;font-size:18px;color:#191F28}.dcap-h span{font-size:13px;color:#6B7684}
+.dcap-b{overflow:auto;padding:4px 20px 8px;flex:1}.dcap-l{font-size:13px;color:#6B7684;margin:6px 0}
+.dcap-i{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #F2F4F6;font-size:15px;color:#191F28}.dcap-i input{width:20px;height:20px;margin-top:1px;flex:0 0 auto}
+.dcap-i em{display:block;font-style:normal;font-size:12px;color:#8B95A1;margin-top:2px}
+#dcapT{width:100%;box-sizing:border-box;border:1px solid #E5E8EB;border-radius:12px;padding:10px;font:inherit;font-size:15px}
+.dcap-f{display:flex;gap:8px;justify-content:flex-end;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #F2F4F6}.dcap-f .btn{min-height:44px;padding:0 18px}
 .dwgv-act label{display:flex;align-items:center;gap:6px;white-space:nowrap}
 @media (max-width:1023px){ .toast{bottom:calc(92px + env(safe-area-inset-bottom))!important} }
 .dwgv-act select{min-height:40px;border:1px solid #E5E8EB;border-radius:10px;padding:0 10px;font:inherit;margin-left:6px;background:#fff}
@@ -1591,7 +1601,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261201-0914 · 2026-12-01 AH</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261201-0929 · 2026-12-01 AI</b></div>
       </section>
     </main>
   </div>
@@ -1608,7 +1618,7 @@ body.dwg-on .fab{display:none!important}
 
 <div class="dwgv" id="dwgV" hidden>
   <div class="dwgv-top"><button class="dwgv-x" onclick="dwgClose()" aria-label="닫기"><svg class="ic"><use href="#i-back"/></svg></button><div class="dwgv-t"><b id="dwgVT"></b><small id="dwgVS"></small></div>
-    <button class="dwgv-z" onclick="dwgZoom((DWG.v||{z:1}).z/1.5)" aria-label="축소">－</button><button class="dwgv-z" onclick="dwgZoom((DWG.v||{z:1}).z*1.5)" aria-label="확대">＋</button></div>
+    <button class="dwgv-cap" id="dwgVCap" onclick="dcapFromDwg()" hidden>캡션 만들기</button><button class="dwgv-z" onclick="dwgZoom((DWG.v||{z:1}).z/1.5)" aria-label="축소">－</button><button class="dwgv-z" onclick="dwgZoom((DWG.v||{z:1}).z*1.5)" aria-label="확대">＋</button></div>
   <div class="dwgv-body" id="dwgVB"><img id="dwgVI" alt=""></div>
   <div class="dwgv-nav" id="dwgVNav"><button id="dwgVPrev" onclick="dwgGo(-1)">‹ 이전 쪽</button><span id="dwgVN"></span><button id="dwgVNext" onclick="dwgGo(1)">다음 쪽 ›</button></div>
   <div class="dwgv-act" id="dwgVAct" hidden><label>공종 <select id="dwgVCat" onchange="dwgSetCat(this.value)"></select></label><button onclick="dwgDel()">지우기</button></div>
@@ -2896,7 +2906,7 @@ function dwgOpen(g, i) {
   dwgShow();
 }
 async function dwgShow() {
-  const v = DWG.v; if (!v) return; const d = v.ps[v.i];
+  const v = DWG.v; if (!v) return; const d = v.ps[v.i]; $('#dwgVCap').hidden = !v.ps[0].grp;
   $('#dwgVT').textContent = d.title; $('#dwgVS').textContent = `${d.cat} · ${d.by} · ${String(d.at).slice(5, 10).replace('-', '/')}`;
   $('#dwgVN').textContent = v.ps.length > 1 ? `${v.i + 1} / ${v.ps.length}` : '';
   $('#dwgVPrev').disabled = v.i <= 0; $('#dwgVNext').disabled = v.i >= v.ps.length - 1; $('#dwgVNav').hidden = v.ps.length < 2;
@@ -2970,7 +2980,7 @@ async function dwgUpload(input) {
   const files = [...(input.files || [])]; input.value = '';
   if (!files.length || !needSvc()) return;
   if (DWG.off === 'old') { toast('도면 기능은 새 Code.gs를 붙여 넣은 뒤 쓸 수 있습니다'); return; }
-  dwgPickCat(); let done = 0;
+  dwgPickCat(); let done = 0; const txt = [];
   try {
     for (const f of files) {
       const title = f.name.replace(/\.(pdf|png|jpe?g)$/i, '') || '도면';
@@ -2984,7 +2994,9 @@ async function dwgUpload(input) {
           const pg = await pdf.getPage(p), v1 = pg.getViewport({ scale: 1 }), sc = Math.min(4, 2800 / Math.max(v1.width, v1.height));
           const vp = pg.getViewport({ scale: sc }), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
           const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-          await pg.render({ canvasContext: g, viewport: vp }).promise; pg.cleanup();
+          await pg.render({ canvasContext: g, viewport: vp }).promise;
+          try { const tc = await pg.getTextContent(); txt.push(tc.items.filter(i => String(i.str || '').trim()).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], h: Math.max(2, Math.abs(i.height || i.transform[3] || 8)) }))); } catch (e) {}
+          pg.cleanup();
           const jb = await new Promise(res => c.toBlob(res, 'image/jpeg', .8)); c.width = c.height = 0;
           const t = orig.then(o => dwgSend(jb, { mime: 'image/jpeg', title, page: p, grp: o.file, name: `${title}_${p}쪽.jpg` }))
             .then(() => { sent++; tick(); }, e => { err = err || e; }).finally(() => fly.delete(t));
@@ -3000,10 +3012,111 @@ async function dwgUpload(input) {
       done++;
     }
     if (done) toast(`「${DWG.cat}」 도면 ${done}개를 올렸습니다`);
+    if (txt.some(t => t.length)) { const grp = grpOfText(DWG.cat), c = dcapMerge(txt, grp); if (c.length) setTimeout(() => dcapShow(c, grp, files.map(f => f.name.replace(/\.pdf$/i, '')).join(', ')), 300); }   // 12/01 현장 맞춤 캡션
   } catch (e) { toast('도면 올리기 실패 · ' + errMsg(e)); }
   finally { busy(false); dwgLoad(true); }
 }
 setInterval(() => { if (curView === 'home' && document.visibilityState === 'visible' && !DWG.v) dwgLoad(); }, 30000);
+
+/* ===================== 현장 맞춤 캡션 (12/01): 도면 PDF 글자에서 이 현장에만 있는 부재·계측기를 찾아 「이 현장」 캡션으로 ===================== *
+ *  · 유료 AI 없이 도면 속 글자(PDF 텍스트)만 읽음 — 이미지로 스캔한 PDF는 글자가 없어 못 찾음
+ *  · 찾은 것 중 공종 기본 목록에 이미 있는 건 뺌 · 고른 것만 공용 목록(서버 「촬영캡션」)에 「현장|용역코드|공종」 칸으로 저장 → 이 현장 점검에만 보임 */
+const siteSec = grp => `현장|${state.svc}|${grp || '공통'}`;
+const DCAP_SZ = /(2H|H|I|L|□|ㅁ)\s*-?\s*\d{2,4}\s*[xX×*]\s*\d{1,4}(?:\s*[xX×*\/]\s*\d{1,4}(?:\.\d+)?){0,2}/;
+const dcapSz = s => { const m = String(s).match(DCAP_SZ); if (!m) return '';
+  return m[0].replace(/\s+/g, '').replace(/[X×*\/]/g, 'x').replace(/ㅁ/, '□').replace(/^(2H|H|I|L|□)-?/, '$1-'); };
+// [찾을 글자, 캡션, 규격 붙임, 공종 기본 목록에 이게 있으면 뺌]
+const DCAP_RULES = [
+  [/CORNER\s*STRUT|CONER\s*STRUT|코너\s*(버팀|스트럿)/i, 'CORNER STRUT 규격 확인', 1],
+  [/복공용\s*POST\s*PILE/i, '복공용 POST PILE 규격 확인', 1],
+  [/받침\s*빔/, '받침빔 규격 확인', 1],
+  [/주형보(?!\s*받침)/, '주형보 규격 확인', 1],
+  [/주형보/, '주형보 설치상태'],
+  [/주형보\s*받침보/, '주형보 받침보 설치상태'],
+  [/복공판/, '복공판 설치상태'],
+  [/피스\s*브라?켓|PIECE\s*BRACKET/i, '피스브라켓 설치상태'],
+  [/유압\s*잭/, '유압잭 설치상태', 0, /잭/],
+  [/숏\s*크리트|SHOTCRETE/i, '숏크리트 시공상태'],
+  [/균열\s*측정계|균열계/, '균열측정계 설치상태'],
+  [/건물\s*경사계/, '건물경사계 설치상태', 0, /건물경사계/],
+  [/지표\s*침하/, '지표침하계 설치상태', 0, /지표침하계/],
+  [/변형률계/, '변형률계 설치상태', 0, /변형률계/],
+  [/하중계/, '하중계 설치상태', 0, /하중계/],
+  [/수위계/, '지하수위계 설치상태', 0, /수위계/],
+  [/해체\s*보강/, '해체보강용 BEAM 설치상태'],
+  [/미진동\s*굴착/, '미진동 굴착공법 적용 확인'],
+  [/어스\s*앵커|EARTH\s*ANCHOR/i, '어스앵커 설치상태'],
+  [/S\.?C\.?W\b/, 'S.C.W 벽체 시공상태'],
+  [/라이너\s*플레이트|LINER\s*PLATE/i, '라이너플레이트 설치상태'],
+  [/집수정/, '집수정 설치상태'],
+  [/차수\s*그라우팅|\bJSP\b|\bL\.?W\b/, '차수 그라우팅 시공상태'],
+];
+/** 도면 글자 조각들 → 캡션 후보 [{t, why}] (공종 기본·공통·이미 있는 이 현장 캡션은 뺌) */
+function dcapFind(items, grp) {
+  const base = (SHOT_CAPS[grp] || []).concat(SHOT_CAPS['공통']), baseTxt = base.join(' | '), out = [];
+  const have = new Set(base.map(shotNorm).concat(shotLib.ok === true ? libView().caps.filter(c => c.sec === siteSec(grp)).map(c => shotNorm(c.t).replace(/\s+\([^()]*\)$/, '')) : []));
+  const near = it => { if (dcapSz(it.s)) return dcapSz(it.s);                   // 같은 글자 안 → 아래·옆 가까운 규격 글자
+    let best = '', bd = 1e9; for (const o of items) { const z = dcapSz(o.s); if (!z || o === it) continue;
+      const dx = Math.abs(o.x - it.x), dy = it.y - o.y; if (dx > it.h * 18 || dy < -it.h * 1.2 || dy > it.h * 4) continue;
+      const d = dx + Math.abs(dy) * 3; if (d < bd) { bd = d; best = z; } } return best; };
+  const push = (t, why) => { const k = shotNorm(t).replace(/\s+\([^()]*\)$/, ''); if (have.has(k) || out.some(x => x.k === k)) return; out.push({ k, t, why }); };
+  for (const [re, cap, sz, skip] of DCAP_RULES) {
+    if (skip && skip.test(baseTxt)) continue;
+    const hit = items.find(it => re.test(it.s)); if (!hit) continue;
+    const z = sz ? (items.filter(it => re.test(it.s)).map(near).find(Boolean) || '') : '';
+    push(z ? `${cap} (${z})` : cap, hit.s.trim().slice(0, 40));
+  }
+  // 띠장이 단마다 규격이 다르면 단별로 (예: WALE (1~2단) H 300… / WALE (3단) H 350…)
+  const wl = items.filter(it => /WALE|띠장/i.test(it.s) && /\d\s*(~|-)?\s*\d?\s*단/.test(it.s)).map(it => ({ st: (it.s.match(/(\d(?:\s*[~-]\s*\d)?)\s*단/) || [])[1].replace(/\s/g, ''), z: near(it) })).filter(w => w.z);
+  if (new Set(wl.map(w => w.z)).size > 1) wl.forEach(w => push(`띠장(WALE) ${w.st}단 규격 확인 (${w.z})`, `WALE ${w.st}단`));
+  return out;
+}
+/** PDF(파일·바이트) → 글자 조각 [{s,x,y,h}] — 쪽마다 따로 (위치 비교는 같은 쪽 안에서만) */
+async function dcapText(pdf) {
+  const pages = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    try { const pg = await pdf.getPage(p), tc = await pg.getTextContent();
+      pages.push(tc.items.filter(i => String(i.str || '').trim()).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], h: Math.max(2, Math.abs(i.height || i.transform[3] || 8)) }))); } catch (e) {}
+  }
+  return pages;
+}
+function dcapMerge(pages, grp) { const out = []; pages.forEach(items => dcapFind(items, grp).forEach(c => { if (!out.some(x => x.k === c.k)) out.push(c); })); return out; }
+/** 찾은 캡션 고르기 창 (PC·휴대폰 같이) */
+function dcapShow(cands, grp, title) {
+  let w = $('#dcap'); if (!w) { w = document.createElement('div'); w.id = 'dcap'; document.body.appendChild(w); }
+  const label = grp || '공통';
+  w.innerHTML = `<div class="dcap-p"><div class="dcap-h"><b>이 현장 캡션 만들기</b><span>${esc(title || '')} · ${esc(label)}</span></div>
+    <div class="dcap-b">${cands.length ? `<div class="dcap-l">도면에서 찾은 것 (기본 목록에 없는 것만) — 고른 것만 추가됩니다</div>` + cands.map((c, i) => `<label class="dcap-i"><input type="checkbox" checked data-i="${i}"><span>${esc(c.t)}<em>도면: ${esc(c.why)}</em></span></label>`).join('')
+      : `<div class="dcap-l">도면 글자에서 새로 넣을 캡션을 찾지 못했습니다 (기본 목록에 이미 있거나, 스캔 PDF라 글자가 없을 수 있습니다).</div>`}
+      <div class="dcap-l" style="margin-top:14px">직접 붙여넣기 (한 줄에 하나)</div><textarea id="dcapT" rows="4" placeholder="예) 복공판 설치상태&#10;CORNER STRUT 규격 확인 (H-300x300x10x15)"></textarea>
+      <div class="dcap-l">「${esc(label)}」 점검의 촬영 목록 「이 현장」 칸에 들어가고, 이 현장에서만 보입니다. 나중에 촬영 목록에서 고치거나 뺄 수 있습니다.</div></div>
+    <div class="dcap-f"><button class="btn ghost" onclick="$('#dcap').remove()">닫기</button><button class="btn pri" onclick="dcapSave()">추가</button></div></div>`;
+  dcapShow.c = { cands, grp };
+}
+async function dcapSave() {
+  const { cands, grp } = dcapShow.c || {}; if (!cands) return;
+  const pick = [...document.querySelectorAll('#dcap input[data-i]:checked')].map(b => cands[+b.dataset.i].t)
+    .concat(String($('#dcapT').value || '').split(/\n/).map(shotNorm).filter(Boolean));
+  if (!pick.length) { toast('추가할 캡션을 고르세요'); return; }
+  if (shotLib.ok !== true) { toast('캡션 공용 목록에 연결된 뒤 추가할 수 있습니다 (새 Code.gs 필요)'); return; }
+  const sec = siteSec(grp), have = new Set(libView().caps.filter(c => c.sec === sec).map(c => shotNorm(c.t)));
+  let n = 0;
+  try { busy('이 현장 캡션 추가하는 중...');
+    for (const t of pick) { if (t.length > 80 || have.has(shotNorm(t))) continue; await libOp({ op: 'addCap', sec, t }, `이 현장 캡션 · ${t}`); have.add(shotNorm(t)); n++; }
+  } catch (e) { toast('추가 실패 · ' + errMsg(e)); return; } finally { busy(false); }
+  $('#dcap').remove(); toast(n ? `이 현장 캡션 ${n}개를 추가했습니다` : '이미 있는 캡션입니다');
+}
+/** 올려 둔 PDF 도면으로 다시 만들기 (보기 화면 「캡션 만들기」) */
+async function dcapFromDwg() {
+  const g = DWG.v && DWG.v.g, d = g && DWG.list.find(x => (x.grp || x.id) === g); if (!d) return;
+  if (!d.grp) { toast('PDF로 올린 도면만 글자를 읽을 수 있습니다'); return; }
+  dwgClose();
+  try { busy('도면 글자 읽는 중...');
+    const u = await run('getPhoto', d.grp), b = Uint8Array.from(atob(String(u).split(',')[1] || ''), c => c.charCodeAt(0));
+    const lib = await pdfLib(), pdf = await lib.getDocument({ data: b }).promise, grp = grpOfText(d.cat);
+    busy(false); dcapShow(dcapMerge(await dcapText(pdf), grp), grp, d.title);
+  } catch (e) { busy(false); toast('도면 글자를 읽지 못했습니다 · ' + errMsg(e)); }
+}
 
 /** 휴대폰 점검항목: 목록(카드) ↔ 한 회차 화면 전환 — 선택(state.sel)·저장 흐름은 그대로 */
 var inspDet = '';
@@ -3023,7 +3136,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '도면 PDF 올리기 빠르게 (쪽 3장씩 동시에)';
+window.APP_NOTE = '도면 PDF 글자로 이 현장 캡션 만들기';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -5313,8 +5426,9 @@ function shotMatVal(kw, sps) {
   return '';
 }
 /** 점검유형(없으면 점검항목 이름)으로 공종 찾기 */
-function shotGroup(insp) {
-  const m = meta(insp), t = (m.type || '') + ' ' + insp;
+function shotGroup(insp) { const m = meta(insp); return grpOfText((m.type || '') + ' ' + insp); }
+function grpOfText(t) {
+  t = String(t || '');
   return /흙막이/.test(t) ? '흙막이지보공' : /합벽/.test(t) ? '합벽지지대' : /해체/.test(t) ? '해체공사' : /동바리|거푸집|갱폼/.test(t) ? '거푸집 및 동바리'
     : /천공|항타|항발/.test(t) ? '천공기 및 항타기' : /[12]종\s*시설물/.test(t) ? '1.2종 시설물' : /비계/.test(t) ? '비계' : '';
 }
@@ -5326,6 +5440,7 @@ function shotEntries(insp = shot.insp, custom = shotCustom) {
   SHOT_CAPS['공통'].forEach(t => add(t, 'plan', '공통'));
   libOf('공통').forEach(c => add(c.t, 'lib', '공통', c.t, c));
   if (grp) { SHOT_CAPS[grp].forEach(t => add(withSpec(t, grp), 'plan', grp, t)); libOf(grp).forEach(c => add(c.t, 'lib', grp, c.t, c)); }
+  if (lib && state.svc) [grp, '공통'].filter((g, i, a) => a.indexOf(g) === i).forEach(g => libOf(siteSec(g)).forEach(c => add(c.t, 'lib', '이 현장', c.t, c)));   // 12/01 현장 맞춤
   if (lib) lib.filters.forEach(f => libOf(f.name).forEach(c => add(c.t, 'lib', f.name, c.t, c, true)));
   custom.forEach(t => add(t, 'custom', '직접 추가'));
   const items = srv.items.filter(o => o.insp === insp && o.kind === '현황' && !o.del), used = new Set();
@@ -5363,9 +5478,9 @@ function renderShot() {
   $('#shotPick').innerHTML = state.sel.length > 1 && !isMob() ?   // 휴대폰: 지금 찍는 회차만 (다른 회차는 점검항목에서)
     `<div class="shot-pick">${state.sel.map(s => `<button class="${s.item === insp ? 'on' : ''}" onclick="openShot('${esc(s.item)}')">${esc(s.item)}</button>`).join('')}</div>` : '';
   // 공통 / 공종 / 기타 묶음 필터
-  const secOf = e => e.sec === '공통' ? 'com' : e.uf ? 'f:' + e.sec : (e.sec === '직접 추가' || e.sec === '그 밖에 찍은 사진') ? 'etc' : 'grp';
+  const secOf = e => e.sec === '공통' ? 'com' : e.sec === '이 현장' ? 'site' : e.uf ? 'f:' + e.sec : (e.sec === '직접 추가' || e.sec === '그 밖에 찍은 사진') ? 'etc' : 'grp';
   const ufs = shotLib.ok === true ? libView().filters.map(f => ['f:' + f.name, f.name]) : [];
-  const secs = [['', '전체'], ['com', '공통'], ['grp', grp || '공종별']].concat(ufs, [['etc', '기타']]).filter(([k]) => !k || list.some(e => secOf(e) === k));
+  const secs = [['', '전체'], ['com', '공통'], ['grp', grp || '공종별'], ['site', '이 현장']].concat(ufs, [['etc', '기타']]).filter(([k]) => !k || list.some(e => secOf(e) === k));
   if (shot.sec && !secs.some(([k]) => k === shot.sec)) shot.sec = '';
   const fl = shot.sec ? list.filter(e => secOf(e) === shot.sec) : list;
   $('#shotSec').innerHTML = secs.length > 2 ? secs.map(([k, l]) => { const sub = k ? list.filter(e => secOf(e) === k) : list;
@@ -5515,12 +5630,13 @@ function shotAdd() { shot.adding = true; shot.tab = 'all'; renderShot(); $('#sho
 function shotSecChoices(grp) {
   const v = libView(), out = [['공통', '공통']];
   if (grp) out.push([grp, grp]);
+  if (state.svc) out.push([siteSec(grp), '이 현장만']);
   v.filters.forEach(f => out.push([f.name, f.name, !f.tmp && !v.caps.some(c => c.sec === f.name) ? f.id : '']));
   return out;
 }
 function shotNewSec(grp) {
   if (shot.newSec) return shot.newSec;
-  return shot.sec === 'com' ? '공통' : shot.sec && shot.sec.startsWith('f:') ? shot.sec.slice(2) : (grp || '공통');
+  return shot.sec === 'com' ? '공통' : shot.sec === 'site' ? siteSec(grp) : shot.sec && shot.sec.startsWith('f:') ? shot.sec.slice(2) : (grp || '공통');
 }
 function shotPickSec(k) {
   shot.newSec = k;
@@ -5566,7 +5682,7 @@ async function shotAddSave(go) {
     if (dup) { toast(`「${dup}」는 이미 목록에 있습니다`); return; }
     try { await libOp({ op: 'addCap', sec, t }, `촬영 캡션 추가 · ${sec} · ${t}`); } catch (e) { alert(errMsg(e)); return; }
     shot.adding = false; shot.newSec = '';
-    if (shot.sec && shot.sec !== (sec === '공통' ? 'com' : sec === grp ? 'grp' : 'f:' + sec)) shot.sec = '';
+    if (shot.sec && shot.sec !== (sec === '공통' ? 'com' : sec === grp ? 'grp' : sec.startsWith('현장|') ? 'site' : 'f:' + sec)) shot.sec = '';
     renderShot();
     if (go) { const i = window._shot.findIndex(e => shotNorm(e.t) === t && !e.o); if (i >= 0) shotTake(i); }
     return;
@@ -7700,7 +7816,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261201-0914';
+window.APP_VER = '20261201-0929';
 </script>
 </body>
 </html>
