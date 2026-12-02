@@ -661,6 +661,7 @@ img,svg,table,video{max-width:100%}
 .sh-sec:first-child{padding-top:0}
 .sh-th{position:relative;flex:0 0 auto;width:60px;height:60px;border-radius:8px;overflow:hidden;border:1px solid var(--line);padding:0;background:#e7ecf2;cursor:pointer}
 .sh-th img{width:100%;height:100%;object-fit:cover;display:block}
+.shp{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}.shp .m{flex:1 1 auto;min-width:0}.shp .btn{flex:0 0 auto!important;width:auto!important;min-width:0!important;white-space:nowrap;padding:0 12px}.shp-th{flex:0 0 auto;width:64px;height:64px;border-radius:10px;overflow:hidden;border:0;padding:0;background:#e7ecf2}.shp-th img{width:100%;height:100%;object-fit:cover;display:block}
 .sh-th em{position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.6);color:#fff;font-style:normal;font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px}
 .sh-cam{flex:0 0 auto;width:60px;height:60px;border-radius:8px;border:0;background:#e9edf2;color:#6b7788;display:flex;align-items:center;justify-content:center;cursor:pointer}.sh-cam .ic{width:28px;height:28px}
 .sh-cam:active,.sh-card:active{transform:scale(.99)}
@@ -1602,7 +1603,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261202-1335 · 2026-12-02 AR</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261202-1410 · 2026-12-02 AS</b></div>
       </section>
     </main>
   </div>
@@ -3166,7 +3167,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '사진 수정에서 촬영 목록 캡션 고르기 (잘못 고른 캡션 옮기기)';
+window.APP_NOTE = '한 캡션에 사진 여러 장: 장마다 보기·수정(캡션 옮기기)';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -5574,7 +5575,7 @@ function renderShot() {
       const tag = e.st === 'ing' ? `<span class="sh-tag ing">${e.pend ? '올리는 중' : '촬영중'}</span>`
         : e.st === 'todo' ? '<span class="sh-tag todo">미촬영</span>' : '';
       const right = e.st === 'done' || (o && src)
-        ? `<button class="sh-th" onclick="event.stopPropagation();openViewer('${esc(o.id)}','${photoSlots(o)[0] || 'b'}')">${src ? `<img src="${src}" alt="">` : ''}${more > 0 ? `<em>+${more}</em>` : ''}</button>`
+        ? `<button class="sh-th" onclick="event.stopPropagation();${more > 0 ? `shotPics(${i})` : `openViewer('${esc(o.id)}','${photoSlots(o)[0] || 'b'}')`}">${src ? `<img src="${src}" alt="">` : ''}${more > 0 ? `<em>+${more}</em>` : ''}</button>`
         : `<div class="sh-btns"><button class="sh-alb" aria-label="사진 보관함에서 선택" onclick="event.stopPropagation();shotQuick(${i},true)"><svg class="ic"><use href="#i-image"/></svg><small>앨범</small></button><button class="sh-cam ${e.nx ? 'nx' : ''}" aria-label="촬영" onclick="event.stopPropagation();shotQuick(${i})"><svg class="ic"><use href="#i-camera"/></svg></button></div>`;
       const floors = [...new Set(e.os.map(x => x.floor).filter(Boolean))];
       return head + `<div class="sh-card ${e.st} ${e.nx ? 'nx' : ''}" data-i="${i}" onclick="shotTap(${i})">
@@ -5587,7 +5588,17 @@ function renderShot() {
     if (!keepT && !keepF) setTimeout(() => { const el = $('#shotNewT'); el && el.focus(); }, 30); }
 }
 /** 카드 누르기: 미촬영 → 바로 카메라 / 찍은 것 → 내용 · 사진 고치기 */
-function shotTap(i) { const e = window._shot[i]; if (!e) return; if (e.o) openEdit(e.o.id); else shotTake(i); }
+function shotTap(i) { const e = window._shot[i]; if (!e) return; if (e.os.length > 1) shotPics(i); else if (e.o) openEdit(e.o.id); else shotTake(i); }
+/** 12/02 한 캡션에 사진이 여러 장: 장마다 보기 · 수정(캡션 옮기기) */
+function shotPics(i) {
+  const e = window._shot[i]; if (!e) return; window._shotPics = e.os;
+  info(`${e.t} · 사진 ${e.os.length}장`, e.os.map((o, k) => { const sl = photoSlots(o)[0] || 'b', src = slotSrc(o, sl);
+    return `<div class="lrow shp"><button class="shp-th" onclick="closePicker('infoSheet');openViewer('${esc(o.id)}','${sl}')">${src ? `<img src="${src}" alt="">` : ''}</button>
+      <div class="m"><b>${k + 1}. ${esc([o.floor, o.location].filter(Boolean).join(' ') || '위치 미입력')}</b><div class="a">${esc(o.by || '')}${o.at ? ' · ' + esc(String(o.at).slice(5, 16).replace('T', ' ')) : ''}</div></div>
+      <button class="btn ghost sm" onclick="closePicker('infoSheet');openEdit('${esc(o.id)}')">수정·옮기기</button></div>`; }).join('')
+    + `<button class="btn sm" style="width:100%;margin-top:10px" onclick="closePicker('infoSheet');shotTake(${i},true)">이 캡션으로 한 장 더 찍기</button>`);
+  fetchThumbs(e.os);
+}
 function shotTake(i, again) {
   const e = window._shot[i]; if (!e) return;
   if (e.o && !again) { openEdit(e.o.id); return; }
@@ -7890,7 +7901,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261202-1335';
+window.APP_VER = '20261202-1410';
 </script>
 </body>
 </html>
