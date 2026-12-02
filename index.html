@@ -1602,7 +1602,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261201-1119 · 2026-12-01 AQ</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261202-1335 · 2026-12-02 AR</b></div>
       </section>
     </main>
   </div>
@@ -1684,6 +1684,7 @@ body.dwg-on .fab{display:none!important}
       <div id="grpCaption">
         <label for="f_caption">사진 설명 (캡션)</label>
         <textarea id="f_caption" placeholder="예) 합벽지지대 설치현황"></textarea>
+        <button class="btn ghost sm" type="button" onclick="capPick()" style="margin-top:6px"><svg class="ic sm"><use href="#i-pen"/></svg>촬영 목록에서 캡션 고르기 (잘못 고른 캡션 옮기기)</button>
         <div class="hint">사진대지에는 「&lt;사진n&gt; 층 위치 캡션」으로 들어갑니다.</div>
       </div>
       <div id="grpDefect">
@@ -3165,7 +3166,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '비계: 제원 항목을 촬영 캡션으로 (규격·간격·길이 값 포함)';
+window.APP_NOTE = '사진 수정에서 촬영 목록 캡션 고르기 (잘못 고른 캡션 옮기기)';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -5957,6 +5958,15 @@ function renderStats() {
   if (typeof hmDots === 'function') hmDots();
 }
 function needSvc() { if (!state.svc) { toast('먼저 현장을 선택하세요'); $('#svcQ').focus(); return false; } return requireUser() ? true : false; }
+/** 12/02 잘못 고른 캡션 옮기기: 이 점검의 촬영 목록에서 골라 캡션 칸에 넣음 → 저장하면 사진이 그 캡션으로 옮겨감 (이미 올라간 사진도 드라이브 파일 이름까지 서버가 바꿈) */
+function capPick() {
+  if (!edit) return;
+  const cur = shotNorm($('#f_caption').value), list = shotEntries(edit.insp, shotCustomOf(edit.insp)).filter(e => e.sec !== '그 밖에 찍은 사진');
+  window._capPick = list;
+  info('어느 캡션으로 옮길까요?', list.length ? list.map((e, i) => `<div class="lrow" onclick="capPickSet(${i})"><div class="m"><b>${esc(e.t)}</b><div class="a">${esc(e.sec || '')}${e.os.length ? ` · 찍은 사진 ${e.os.length}장` : ' · 미촬영'}${shotNorm(e.t) === cur ? ' · 지금 캡션' : ''}</div></div></div>`).join('')
+    : '<div class="empty">이 점검의 촬영 목록이 없습니다.</div>');
+}
+function capPickSet(i) { const e = (window._capPick || [])[i]; if (!e) return; $('#f_caption').value = e.t; closePicker('infoSheet'); toast('「저장」을 누르면 이 캡션으로 옮겨집니다'); }
 function info(title, html) { $('#infoTitle').textContent = title; $('#infoBody').innerHTML = html; $('#infoSheet').classList.add('on'); $('#infoSheet').scrollTop = 0; }
 function pickInsp(title, list, cb) {
   window._pickCb = cb;
@@ -7880,7 +7890,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261201-1119';
+window.APP_VER = '20261202-1335';
 </script>
 </body>
 </html>
