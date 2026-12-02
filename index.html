@@ -238,7 +238,8 @@ a.btn{text-align:center;text-decoration:none}
 .phmenu.on{display:flex}
 .phm{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 .phmt{display:flex;align-items:center;gap:12px;margin-bottom:12px}.phmt img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#eee}
-.phmb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.phm{box-sizing:border-box;max-width:100vw;overflow:hidden}
+.phmb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.phmb button{min-width:0;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 .phmb button{height:50px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px;color:var(--ink)}
 .phmb button.mk{grid-column:1/-1;color:#c81d1d;border-color:#f3b3b3;background:#fff5f5;font-weight:700}
 .phmb button.del{color:var(--bad);border-color:#f0c4bf}
@@ -1153,7 +1154,7 @@ body,input,select,textarea,button{font-family:"Pretendard Variable",Pretendard,-
   #buildXBtn{min-height:56px;border-radius:16px;font-size:17px}
   /* BottomSheet + 메뉴(ListRow) */
   .phmenu{background:rgba(0,0,0,.4)}
-  .phm{padding:12px 0 calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
+  .phm{padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
   .phm>.ch{padding:4px var(--t-gx) 8px}.phm>.ch b{font-size:20px}
   .moregrid{grid-template-columns:1fr!important;gap:0}
   .moregrid button{height:var(--t-row);border-radius:0;background:#fff!important;padding:0 var(--t-gx);gap:14px;font-size:17px;font-weight:500;justify-content:flex-start}
@@ -1603,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261202-1410 · 2026-12-02 AS</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261202-1540 · 2026-12-02 AT</b></div>
       </section>
     </main>
   </div>
@@ -3167,7 +3168,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '한 캡션에 사진 여러 장: 장마다 보기·수정(캡션 옮기기)';
+window.APP_NOTE = '사진 메뉴 버튼이 화면 밖으로 넘치던 것 수정';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -7901,7 +7902,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261202-1410';
+window.APP_VER = '20261202-1540';
 </script>
 </body>
 </html>
