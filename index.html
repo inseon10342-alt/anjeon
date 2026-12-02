@@ -662,7 +662,7 @@ img,svg,table,video{max-width:100%}
 .sh-sec:first-child{padding-top:0}
 .sh-th{position:relative;flex:0 0 auto;width:60px;height:60px;border-radius:8px;overflow:hidden;border:1px solid var(--line);padding:0;background:#e7ecf2;cursor:pointer}
 .sh-th img{width:100%;height:100%;object-fit:cover;display:block}
-.shp{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}.shp .m{flex:1 1 auto;min-width:0}.shp .btn{flex:0 0 auto!important;width:auto!important;min-width:0!important;white-space:nowrap;padding:0 12px}.shp-th{flex:0 0 auto;width:64px;height:64px;border-radius:10px;overflow:hidden;border:0;padding:0;background:#e7ecf2}.shp-th img{width:100%;height:100%;object-fit:cover;display:block}
+.shp{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}.shp .m{flex:1 1 auto;min-width:0}.shp .btn{flex:0 0 auto!important;width:auto!important;min-width:0!important;white-space:nowrap;padding:0 12px}.shp .shp-del{color:var(--bad)!important;padding:0 10px}.shp-th{flex:0 0 auto;width:64px;height:64px;border-radius:10px;overflow:hidden;border:0;padding:0;background:#e7ecf2}.shp-th img{width:100%;height:100%;object-fit:cover;display:block}
 .sh-th em{position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.6);color:#fff;font-style:normal;font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px}
 .sh-cam{flex:0 0 auto;width:60px;height:60px;border-radius:8px;border:0;background:#e9edf2;color:#6b7788;display:flex;align-items:center;justify-content:center;cursor:pointer}.sh-cam .ic{width:28px;height:28px}
 .sh-cam:active,.sh-card:active{transform:scale(.99)}
@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261202-1540 · 2026-12-02 AT</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261202-1542 · 2026-12-02 AU</b></div>
       </section>
     </main>
   </div>
@@ -3168,7 +3168,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '사진 메뉴 버튼이 화면 밖으로 넘치던 것 수정';
+window.APP_NOTE = '사진 빼고 저장하면 그 사진 기록 삭제 (휴지통 복구 가능)';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -3453,6 +3453,7 @@ function deleteItemsUI(ids) {
     if (msgs.length) alert(`${ok}건 삭제됨\n\n` + msgs.join('\n')); else toast(res._queued ? `${ok}건 삭제 — 연결되면 반영합니다` : `${ok}건 삭제했습니다`);
     renderSections(); renderBar();
     if (viewing && ids.includes(viewing.id)) closeViewer();
+    if ($('#shotSheet') && $('#shotSheet').classList.contains('on')) renderShot();
   }).catch(e => alert('삭제 실패: ' + errMsg(e))).finally(() => { busy(false); refreshList(true); });
 }
 
@@ -3780,7 +3781,9 @@ function saveEdit() {
   if (edit.kind === '현황') { edit.status = ''; edit.risk = ''; edit.issue = ''; edit.action = ''; }
   else edit.caption = '';
   if (edit.kind === '이행' && !edit.ph.b.length && edit.status !== '미이행' && !confirm('이행 확인 사진 없이 저장할까요?')) return;
-  if (edit.kind === '현황' && !edit.ph.b.length) { toast('현황 사진을 넣어 주세요'); return; }
+  if (edit.kind === '현황' && !edit.ph.b.length) {   // 12/02: 이미 저장된 기록에서 사진을 뺐으면 = 이 사진 기록 삭제 (휴지통에서 복구 가능)
+    if (edit.id && findItem(edit.id)) { const id = edit.id; closeEdit(true); deleteItemsUI([id]); return; }
+    toast('현황 사진을 넣어 주세요'); return; }
   if (edit.kind === '지적' && !edit.issue) { toast('지적사항을 입력하세요'); return; }
   const fid = (k, v) => v || (uploads[k] && uploads[k].fileId) || '';
   const slot = p => p ? { key: p.key, fileId: fid(p.key, p.fileId), w: p.w, h: p.h, hash: p.hash, thumb: p.thumb || '',
@@ -5596,7 +5599,7 @@ function shotPics(i) {
   info(`${e.t} · 사진 ${e.os.length}장`, e.os.map((o, k) => { const sl = photoSlots(o)[0] || 'b', src = slotSrc(o, sl);
     return `<div class="lrow shp"><button class="shp-th" onclick="closePicker('infoSheet');openViewer('${esc(o.id)}','${sl}')">${src ? `<img src="${src}" alt="">` : ''}</button>
       <div class="m"><b>${k + 1}. ${esc([o.floor, o.location].filter(Boolean).join(' ') || '위치 미입력')}</b><div class="a">${esc(o.by || '')}${o.at ? ' · ' + esc(String(o.at).slice(5, 16).replace('T', ' ')) : ''}</div></div>
-      <button class="btn ghost sm" onclick="closePicker('infoSheet');openEdit('${esc(o.id)}')">수정·옮기기</button></div>`; }).join('')
+      <button class="btn ghost sm" onclick="closePicker('infoSheet');openEdit('${esc(o.id)}')">수정·옮기기</button><button class="btn ghost sm shp-del" onclick="closePicker('infoSheet');deleteItemsUI(['${esc(o.id)}'])">빼기</button></div>`; }).join('')
     + `<button class="btn sm" style="width:100%;margin-top:10px" onclick="closePicker('infoSheet');shotTake(${i},true)">이 캡션으로 한 장 더 찍기</button>`);
   fetchThumbs(e.os);
 }
@@ -7902,7 +7905,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261202-1540';
+window.APP_VER = '20261202-1542';
 </script>
 </body>
 </html>
