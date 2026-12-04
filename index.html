@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261203-1334 · 2026-12-03 AV</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261204-1731 · 2026-12-04 AW</b></div>
       </section>
     </main>
   </div>
@@ -3168,7 +3168,7 @@ function inspExit(quiet) {
   if (!quiet) { renderAll(); try { window.scrollTo(0, 0); } catch (e) {} }
 }
 /* 새 버전 알림 — 바뀐 내용 한 줄 (배포할 때마다 고침) */
-window.APP_NOTE = '제원 저장 시 이미 찍은 사진 캡션도 새 값으로 (물어보고)';
+window.APP_NOTE = '한글 사진대지: 만들기 전에 최신 캡션 받기';
 function updShow(t, btn, fn, ms) {
   const e = $('#updBar'); if (!e) return; $('#updT').textContent = t; const b = $('#updB'); b.textContent = btn; b.onclick = fn; b.hidden = !btn; e.hidden = false;
   clearTimeout(updShow._t); if (ms) updShow._t = setTimeout(() => { e.hidden = true; }, ms);
@@ -7098,6 +7098,7 @@ function hwRotate(im, w, h) {
   } catch (e) { return null; }
 }
 async function hwpxMake(item) {
+  if (navigator.onLine) { busy('최신 사진·캡션 받는 중...'); try { await refreshList(true); } catch (e) {} busy(false); }   // 12/04 다른 기기에서 옮긴 캡션도 바로 반영
   const ready = hwReady[item];
   if (ready && ready.sig === hwSig(item)) return hwpxSave(item);
   if (Object.values(uploads).some(u => u.insp === item && (u.status === '대기' || u.status === '업로드 중'))) { toast('올리는 중인 사진이 있습니다. 끝난 뒤 다시 눌러 주세요'); return; }
@@ -7928,7 +7929,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261203-1334';
+window.APP_VER = '20261204-1731';
 </script>
 </body>
 </html>
