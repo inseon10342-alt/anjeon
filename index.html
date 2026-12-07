@@ -658,7 +658,7 @@ img,svg,table,video{max-width:100%}
 .sh-del{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;padding:4px;cursor:pointer}
 .sh-loc{font-size:12px;color:var(--muted);font-weight:600}
 .sh-more{border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-size:12px;font-family:inherit;border-radius:8px;padding:4px 9px;cursor:pointer}
-.sh-sec{grid-column:1/-1;font-size:13px;font-weight:800;color:var(--muted);padding:8px 2px 0;letter-spacing:.02em}.sh-sec span{font-weight:600;color:#9aa6b5}
+.sh-moreall{grid-column:1/-1;width:100%;margin-top:8px}.sh-sec{grid-column:1/-1;font-size:13px;font-weight:800;color:var(--muted);padding:8px 2px 0;letter-spacing:.02em}.sh-sec span{font-weight:600;color:#9aa6b5}
 .sh-sec:first-child{padding-top:0}
 .sh-th{position:relative;flex:0 0 auto;width:60px;height:60px;border-radius:8px;overflow:hidden;border:1px solid var(--line);padding:0;background:#e7ecf2;cursor:pointer}
 .sh-th img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261204-1731 · 2026-12-04 AW</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261207-1555 · 2026-12-07 AX</b></div>
       </section>
     </main>
   </div>
@@ -5328,7 +5328,9 @@ const SHOT_CAPS = {   // 캡션 작성 규칙(11/26): 뭉뚱그린 캡션 대신
     '볼트체결상태 (버팀대 교차부)','볼트체결상태 (띠장·버팀대 접합부)','볼트체결상태 (버팀대 연결부)','부재 용접상태',
     '굴착바닥 상태','굴착면 균열·침하','침하 흔적','흙막이 벽체 누수','토사 유출','지하수 및 용수 상태','굴착부 안전난간',
     '지중경사계 설치상태','지하수위계 설치상태','변형률계 설치상태','하중계 설치상태','지표침하계 설치상태','인접 건축물 건물경사계 설치상태'],
-  '합벽지지대': ['수직재 규격 확인','경사재 규격 확인','수평연결재 규격 확인','앵커볼트 규격 확인','설치간격 측정','설치높이 측정','거푸집 설치상태','수평연결재 설치상태','자재 손상상태','앵커볼트 체결상태','지지대 연결부 설치상태','지지대 수직도','지지대 변형'],
+  // 12/07: 기본 14개 — 「규격 확인」은 이 현장 합벽지지대 제원 항목명 그대로 바뀜(hbSpecCaps) · 나머지는 SHOT_MORE(더보기)
+  '합벽지지대': ['합벽지지대 설치현황','수직재 규격 확인','경사재 규격 확인','수평재 규격 확인','앵커볼트 규격 확인','설치간격 측정','설치높이 측정',
+    '앵커볼트 체결상태','하부 조절볼트 설치상태','거푸집 설치상태','지지대 수직도 확인','작업발판 및 안전난간 설치상태'],
   '거푸집 및 동바리': ['수직재·수평재 체결상태','수직재 규격 확인','수평재 규격 확인','가새재 규격 확인','U헤드잭','상부 멍에','거푸집 설치상태','잭베이스 지면 이격거리','잭베이스 설치상태','가새재 설치상태','수직재 설치상태','수평재 설치상태','설치간격 측정','수직·수평도 측정','설치높이 측정','하부 지반 상태','받침목 및 깔판','연결핀 체결상태','U헤드잭 고정상태'],
   '천공기 및 항타기': ['번호판','운전실 조작부','건설기계실명제카드','무한궤도 트랙','하부 누유','상부 리더','와이어로프','드럼','천공상태','C.I.P 시공상태','천공 시 수직도 점검','제원 확인','백스테이','방진막 설치','각종 볼트류 점검','전도방지 철판','신호수 배치','작업반경 출입통제','유압호스 및 연결부','리더 연결핀','장비 하부 지반상태'],
   // 11/30: 높이 31m 이상 비계 (가설계단은 공통에 있어 뺌) · 규격 측정 뒤에는 비계 제원의 규격
@@ -5418,6 +5420,7 @@ function gubunOf(caption, insp) {
 }
 /** 이름을 바꾼 캡션: 예전 이름으로 찍은 사진도 그대로 「찍음」으로 셈 (새 이름 ← 예전 이름들) */
 const SHOT_ALIAS = {
+  '지지대 수직도 확인': ['지지대 수직도'], '타설 후 지지대 변형 여부': ['지지대 변형'],   // 12/07 합벽지지대 예전 이름
   'CCTV 모니터링': ['CCTV모니터링'], '가설울타리': ['가설휀스', '가설펜스'],
   'C.I.P 벽체 설치상태': ['CIP벽체'], 'CAP BEAM 설치상태': ['CAP BEAM'], '엄지말뚝(H-PILE) 설치상태': ['엄지말뚝'], '토류판 설치상태': ['토류판'],
   'POST PILE(중간말뚝) 설치상태': ['중간말뚝'], '띠장(WALE) 설치상태': ['띠장'], '띠장 연결부 설치상태': ['띠장 연결부'], 'STRUT(버팀보) 설치상태': ['STRUT', '버팀보'],
@@ -5425,7 +5428,7 @@ const SHOT_ALIAS = {
   'BRACKET(보걸이) 설치상태': ['BRACKET', '브래킷', '브라켓'], 'ANGLE 설치상태': ['ANGLE'], '잭(JACK) 설치상태': ['잭'], '스티프너 설치상태': ['스티프너'],
   '굴착바닥 상태': ['굴착바닥상태'], '침하 흔적': ['침하흔적'], '토사 유출': ['토사유출'],
   '앵커볼트 규격 확인': ['앵커볼트 규격'], '설치간격 측정': ['설치간격'], '설치높이 측정': ['설치높이'], '자재 손상상태': ['자재손상상태'], '지지대 연결부 설치상태': ['지지대 연결부'],
-  '수직재·수평재 체결상태': ['수직재, 수평재 체결상태'], '수직재 규격 확인': ['수직재 규격'], '수평재 규격 확인': ['수평재 규격'], '가새재 규격 확인': ['가새재 규격'],
+  '수직재·수평재 체결상태': ['수직재, 수평재 체결상태'], '수직재 규격 확인': ['수직재 규격'], '수평재 규격 확인': ['수평재 규격', '수평연결재 규격 확인'], '가새재 규격 확인': ['가새재 규격'],
   '수직·수평도 측정': ['수직,수평도 측정'], 'C.I.P 시공상태': ['CIP시공상태']
 };
 /** 「○○ 규격 확인」 캡션 뒤에 이 현장 제원의 설계 규격을 붙임 — 제원 항목 이름에 들어 있는 낱말로 찾음 */
@@ -5490,6 +5493,41 @@ function bgSpecCaps() {
   ord.forEach(k => { const t = val[k].vs.join(' · '); if (val[k].base) out.val[k] = t; else out.extra.push([k, t]); });
   return out;
 }
+/** 12/07 더보기: 평소엔 접어 두는 캡션 (찍은 사진이 있으면 늘 보임) — 「가이드 · 합벽지지대」 점검표에서 */
+const SHOT_MORE = {
+  '합벽지지대': ['합벽지지대 코너부 보강 설치상태','높이조절 고정핀 체결상태','거푸집 조립핀(웨지핀) 체결상태','수평연결재 설치상태','지지대 연결부 설치상태','자재 손상상태',
+    '2단 합벽 지지부(합판·장선·멍에) 설치상태','가설계단 또는 승강사다리 설치상태','발끝막이판 설치상태','작업발판 최대적재하중 표시','추락방호망 설치상태','낙하물방지망 설치상태','안전표지판 설치상태',
+    '타설 후 지지대 변형 여부','앵커볼트 풀림 여부','거푸집 배부름·누출 흔적']
+};
+/** 합벽지지대 제원 → 캡션 (12/07): 현장마다 부재 이름이 달라 제원 항목명 그대로 「○○ 규격 확인 (값)」 · 빈 값과 구조검토 값(층고·측압·슬럼프 등)은 뺌
+ *  {val:{기본캡션:값}, extra:[[캡션,값]], has:제원 있음} — 「수직재 1·2」「대각재-1·-2」는 한 캡션으로 묶음 */
+function hbSpecCaps() {
+  const sps = (srv.specs || []).filter(x => !x.del && (!x.code || x.code === state.svc) && x.cat === '합벽지지대');
+  const val = {}, ord = [], out = { val: {}, extra: [], has: sps.length > 0 }, base = new Set(SHOT_CAPS['합벽지지대']);
+  const cm = v => String(v).replace(/(\d)\s+(mm|m|kN|kg|cm|㎜)(?![A-Za-z])/g, '$1$2').replace(/(?<![\d.,])\d{4,}(?:\.\d+)?/g, d => Number(d).toLocaleString('en-US'));
+  const SKIP = /층고|매립\s*깊이|인장|측압|타설\s*속도|온도|슬럼프|강도|하중|풍속|비고/;
+  const put = (k, v) => { if (!val[k]) { val[k] = []; ord.push(k); } if (v && !val[k].includes(v)) val[k].push(v); };
+  let hgt = '';
+  for (const sp of sps) for (const it of (sp.items || [])) {
+    const lb = shotNorm(it.label), raw = String(it.std || '').trim();
+    if (!lb || !raw || SKIP.test(lb) || /^(-|없음|미설치|해당\s*없음|N\/?A)$/i.test(raw)) continue;
+    const v0 = (/^[\d.,]+$/.test(raw) ? raw + (it.unit || '') : raw).replace(/\s*\(\s*(?:SS|SM|SRT|SGT|STK|SHP|SKK|SN|SWS)\s*\d{3}[A-Z]*\s*\)/gi, '');
+    const v = cm(/거푸집/.test(lb) ? v0.replace(/\s*\(([^)]*)\)/g, ' $1') : v0.replace(/\s*\([^)]*\)/g, '')).replace(/\s+/g, ' ').trim();   // 강종 표기 뺌 · 글 값은 괄호를 풀어 씀
+    const name = lb.replace(/\s*\([^)]*\)/g, '').replace(/^합벽\s*지지대\s*/, '').replace(/[\s-]*\d+$/, '').replace(/\s*규격$/, '').trim();
+    if (/타설\s*높이|타설높이/.test(lb)) { put(lb.replace(/\s*\([^)]*\)/g, '').replace(/^콘크리트\s*/, '').replace(/\s+/g, '').replace(/(\d+차)/, '$1 ') + ' 확인', v); continue; }
+    if (/높이/.test(lb)) { put('설치높이 측정', v); hgt = hgt || v; continue; }
+    if (/간격/.test(lb)) { put(/^(합벽\s*지지대\s*)?설치\s*간격/.test(lb) || name === '간격' ? '설치간격 측정' : name.replace(/\s+/g, ' ') + ' 측정', v); continue; }
+    if (/제품|제조|모델|형식/.test(lb)) { put('합벽지지대 설치현황', v.replace(/\s*합벽\s*지지대\s*$/, '').trim()); continue; }
+    if (/거푸집/.test(lb)) { put('거푸집 설치상태', v); continue; }
+    if (/^설치/.test(raw) && !/\d/.test(raw)) { put(name + ' 설치상태', ''); continue; }
+    if (/\d/.test(raw) || /재$|볼트|앵커|앙카|서포트|파이프|PIPE|TM\d/i.test(name)) { put(name.replace(/^앙카/, '앵커') + ' 규격 확인', v); continue; }
+  }
+  const nv = t => t.replace(/[\s,]/g, '').replace(/^([\d.]+)m$/, (a, n) => String(Math.round(parseFloat(n) * 1000)) + 'mm');
+  ord.forEach(k => { const vs = val[k];
+    if (/타설\s*높이 확인$/.test(k) && hgt && vs.length === 1 && nv(vs[0]) === nv(hgt)) return;   // 설치높이와 같으면 따로 안 만듦
+    const t = vs.join(' · '); if (base.has(k)) out.val[k] = t; else out.extra.push([k, t]); });
+  return out;
+}
 /** 점검유형(없으면 점검항목 이름)으로 공종 찾기 */
 function shotGroup(insp) { const m = meta(insp); return grpOfText((m.type || '') + ' ' + insp); }
 function grpOfText(t) {
@@ -5504,8 +5542,12 @@ function shotEntries(insp = shot.insp, custom = shotCustom) {
   const lib = shotLib.ok === true ? libView() : null, libOf = sec => lib ? lib.caps.filter(c => c.sec === sec) : [];
   SHOT_CAPS['공통'].forEach(t => add(t, 'plan', '공통'));
   libOf('공통').forEach(c => add(c.t, 'lib', '공통', c.t, c));
-  const bgs = grp === '비계' ? bgSpecCaps() : null;                         // 12/01 비계: 제원 값·제원 항목 캡션
-  if (grp) { SHOT_CAPS[grp].forEach(t => add(bgs && bgs.val[t] ? `${t} (${bgs.val[t]})` : withSpec(t, grp), 'plan', grp, t)); if (bgs) bgs.extra.forEach(([t, v]) => add(`${t} (${v})`, 'plan', grp, t)); libOf(grp).forEach(c => add(c.t, 'lib', grp, c.t, c)); }
+  const bgs = grp === '비계' ? bgSpecCaps() : grp === '합벽지지대' ? hbSpecCaps() : null;   // 12/01 비계 · 12/07 합벽지지대: 제원 값·제원 항목 캡션
+  if (grp) { SHOT_CAPS[grp].forEach(t => { if (bgs && bgs.has && !(t in bgs.val) && / 규격 확인$/.test(t)) { add(t, 'plan', grp, t); const e = plan.find(x => x.t === t); if (e) e.nospec = 1; return; }   // 제원에 없는 부재 규격 → 찍은 사진 없으면 뺌
+      add(bgs && bgs.val[t] ? `${t} (${bgs.val[t]})` : bgs && bgs.has ? t : withSpec(t, grp), 'plan', grp, t); });
+    if (bgs) bgs.extra.forEach(([t, v]) => add(v ? `${t} (${v})` : t, 'plan', grp, t));
+    (SHOT_MORE[grp] || []).forEach(t => { add(t, 'plan', grp, t); const e = plan.find(x => x.t === t); if (e) e.more = 1; });
+    libOf(grp).forEach(c => add(c.t, 'lib', grp, c.t, c)); }
   if (lib && state.svc) [grp, '공통'].filter((g, i, a) => a.indexOf(g) === i).forEach(g => libOf(siteSec(g)).forEach(c => { if (!c.t.startsWith(HIDE)) add(c.t, 'lib', '이 현장', c.t, c); }));   // 12/01 현장 맞춤
   if (lib) lib.filters.forEach(f => libOf(f.name).forEach(c => add(c.t, 'lib', f.name, c.t, c, true)));
   custom.forEach(t => add(t, 'custom', '직접 추가'));
@@ -5515,7 +5557,7 @@ function shotEntries(insp = shot.insp, custom = shotCustom) {
     e.os = items.filter(o => !used.has(o.id) && (keys.has(shotNorm(o.caption)) || (e.base !== e.t && shotNorm(o.caption).startsWith(b + ' ('))));
     e.os.forEach(o => used.add(o.id)); });
   { const hid = new Set(lib && state.svc && grp ? siteHidden(grp) : []);   // 이 현장에서 숨긴 기본 캡션 (찍은 사진이 있으면 그대로)
-    if (hid.size) for (let i = plan.length - 1; i >= 0; i--) if (plan[i].src === 'plan' && hid.has(plan[i].base) && !plan[i].os.length) plan.splice(i, 1); }
+    for (let i = plan.length - 1; i >= 0; i--) if (plan[i].src === 'plan' && (hid.has(plan[i].base) || plan[i].nospec) && !plan[i].os.length) plan.splice(i, 1); }
   const rest = items.filter(o => !used.has(o.id)), byCap = {};
   rest.forEach(o => { const k = shotNorm(o.caption) || '(캡션 없음)'; (byCap[k] = byCap[k] || []).push(o); });
   Object.entries(byCap).forEach(([t, os]) => plan.push({ t, src: 'item', sec: '그 밖에 찍은 사진', os }));
@@ -5532,7 +5574,8 @@ function shotEntries(insp = shot.insp, custom = shotCustom) {
 }
 function renderShot() {
   if (!$('#shotSheet').classList.contains('on')) return;
-  const insp = shot.insp, sv = svcObj(), list = shotEntries();
+  const insp = shot.insp, sv = svcObj(), all = shotEntries();
+  const moreN = all.filter(e => e.more && !e.os.length).length, list = shot.more ? all : all.filter(e => !(e.more && !e.os.length));   // 12/07 더보기 접기
   list.forEach(e => { e.gu = gubunOf(e.base || e.t, insp); });          // 보고서 구성 「구분」(대제목) 순서로 묶어 보여 줌
   list.sort((a, b) => GUBUN.indexOf(a.gu) - GUBUN.indexOf(b.gu));
   const nDone = list.filter(e => e.st === 'done').length, nTodo = list.filter(e => e.st !== 'done').length;
@@ -5586,7 +5629,7 @@ function renderShot() {
         <div class="sh-m"><div class="sh-t">${badge}<span class="sh-no">${no}</span><span class="sh-cap">${esc(e.t)}</span></div>
         ${tag || o || e.src === 'custom' || e.src === 'lib' ? `<div class="sh-sub">${tag}${floors.length ? `<span class="sh-loc">${esc(floors.join(' · '))}</span>` : ''}${o && e.src !== 'item' ? `<button class="sh-more" onclick="event.stopPropagation();shotQuick(${i})">+ 다른 층 추가 촬영</button><button class="sh-more" onclick="event.stopPropagation();shotQuick(${i},true)">+ 앨범에서</button>` : ''}${e.src === 'custom' && !o ? `<button class="sh-del" onclick="event.stopPropagation();shotDel(${i})">목록에서 빼기</button>` : ''}${e.src === 'lib' ? `<button class="sh-del" onclick="event.stopPropagation();shotLibEdit(${i})">수정</button>${o ? '' : `<button class="sh-del" onclick="event.stopPropagation();shotLibDel(${i})">목록에서 빼기</button>`}` : ''}</div>` : ''}</div>
         ${right}</div>`;
-    }).join('') || `<div class="empty">${shot.tab === 'done' ? '아직 찍은 사진이 없습니다.' : shot.tab === 'todo' ? '모두 찍었습니다.' : '찍을 캡션이 없습니다. 아래 「새 캡션 항목 추가」를 누르거나 기본캡션에 현황 문구를 넣어 주세요.'}</div>`);
+    }).join('') + (moreN && shot.tab !== 'done' ? `<button class="btn ghost sm sh-moreall" onclick="shot.more=!shot.more;renderShot()">${shot.more ? '더보기 접기' : `더보기 캡션 ${moreN}개 펼치기`}</button>` : '') || `<div class="empty">${shot.tab === 'done' ? '아직 찍은 사진이 없습니다.' : shot.tab === 'todo' ? '모두 찍었습니다.' : '찍을 캡션이 없습니다. 아래 「새 캡션 항목 추가」를 누르거나 기본캡션에 현황 문구를 넣어 주세요.'}</div>`);
   fetchThumbs(list.filter(e => e.o).map(e => e.o));
   if (shot.adding) { if (keepT) $('#shotNewT').value = keepT; if (keepF && $('#shotNewF')) $('#shotNewF').value = keepF;
     if (!keepT && !keepF) setTimeout(() => { const el = $('#shotNewT'); el && el.focus(); }, 30); }
@@ -7929,7 +7972,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261204-1731';
+window.APP_VER = '20261207-1555';
 </script>
 </body>
 </html>
