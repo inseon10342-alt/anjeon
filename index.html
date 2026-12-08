@@ -670,7 +670,7 @@ body:has(#shotAgain:not([hidden])) .toast{bottom:calc(190px + env(safe-area-inse
 .shot-again{display:flex;gap:8px;margin-bottom:8px}.shot-again[hidden]{display:none}.shot-again .sa-go{flex:1;min-width:0;height:56px;border:0;border-radius:12px;background:#e8892b;color:#fff;font:inherit;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}.shot-again .sa-go .ic{width:24px;height:24px;flex:0 0 auto}.shot-again .sa-go span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shot-again .sa-go small{font-size:13px;font-weight:600;opacity:.9}.shot-again .sa-x{flex:0 0 auto;width:64px;height:56px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-weight:800;cursor:pointer}
 .sh-btns{flex:0 0 auto;display:flex;gap:6px}.sh-alb{flex:0 0 auto;width:46px;height:60px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:0;font-family:inherit}.sh-alb .ic{width:22px;height:22px}.sh-alb small{font-size:10px;font-weight:700}
 .sh-sub .sh-more+.sh-more{margin-left:4px}
-.shot-new{background:#fff;border:2px dashed var(--acc);border-radius:10px;padding:12px;display:grid;gap:8px}.shot-new input{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.shot-new{background:#fff;border:2px dashed var(--acc);border-radius:10px;padding:12px;display:grid;gap:8px}.shot-new input,.shot-new textarea{width:100%;font-family:inherit;resize:vertical;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
 .shot-new .row{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .shot-foot{position:sticky;bottom:0;z-index:2;background:linear-gradient(transparent,var(--bg) 18px);padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 .shot-addbtn{width:100%;min-height:56px;font-size:17px;font-weight:800;background:var(--navy);border-color:var(--navy);color:#fff;border-radius:10px}
@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261207-1555 · 2026-12-07 AX</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261208-1739 · 2026-12-08 AY</b></div>
       </section>
     </main>
   </div>
@@ -3026,6 +3026,8 @@ setInterval(() => { if (curView === 'home' && document.visibilityState === 'visi
  *  · 유료 AI 없이 도면 속 글자(PDF 텍스트)만 읽음 — 이미지로 스캔한 PDF는 글자가 없어 못 찾음
  *  · 찾은 것 중 공종 기본 목록에 이미 있는 건 뺌 · 고른 것만 공용 목록(서버 「촬영캡션」)에 「현장|용역코드|공종」 칸으로 저장 → 이 현장 점검에만 보임 */
 const siteSec = grp => `현장|${state.svc}|${grp || '공통'}`;
+/** 12/08 이 점검(차수)에만 보이는 캡션 — 서버 칸 규칙(현장|코드|40자)을 그대로 씀 */
+const inspSec = insp => `현장|${state.svc}|점검:${String(insp || '').slice(0, 37)}`;
 const DCAP_SZ = /(2H|H|I|L|□|ㅁ)\s*-?\s*\d{2,4}\s*[xX×*]\s*\d{1,4}(?:\s*[xX×*\/]\s*\d{1,4}(?:\.\d+)?){0,2}/;
 const dcapSz = s => { const m = String(s).match(DCAP_SZ); if (!m) return '';
   return m[0].replace(/\s+/g, '').replace(/[X×*\/]/g, 'x').replace(/ㅁ/, '□').replace(/^(2H|H|I|L|□)-?/, '$1-'); };
@@ -5537,9 +5539,12 @@ function grpOfText(t) {
 }
 function shotEntries(insp = shot.insp, custom = shotCustom) {
   const grp = shotGroup(insp), plan = [];
-  const add = (t, src, sec, base, lib, uf) => { if (!plan.some(x => shotNorm(x.t) === shotNorm(t))) plan.push({ t, src, sec, base: base || t, lib, uf }); };
-  const withSpec = (t, g) => { const v = shotSpecVal(t, g); return v ? `${t} (${v})` : t; };
   const lib = shotLib.ok === true ? libView() : null, libOf = sec => lib ? lib.caps.filter(c => c.sec === sec) : [];
+  const ins = lib && state.svc && insp ? libOf(inspSec(insp)).filter(c => !c.t.startsWith(HIDE)) : [], insB = new Map(), insU = new Set();   // 12/08 이 점검만: 「기본캡션 (값)」이면 기본 캡션 자리에 값을 붙여 보임
+  ins.forEach(c => insB.set(shotNorm(c.t).replace(/\s+\([^()]*\)$/, ''), c));
+  const add = (t, src, sec, base, lib, uf) => { const ov = src === 'plan' && insB.get(shotNorm(base || t)); if (ov) { insU.add(ov); base = base || t; t = ov.t; src = 'lib'; lib = ov; }
+    if (!plan.some(x => shotNorm(x.t) === shotNorm(t))) plan.push({ t, src, sec, base: base || t, lib, uf }); };
+  const withSpec = (t, g) => { const v = shotSpecVal(t, g); return v ? `${t} (${v})` : t; };
   SHOT_CAPS['공통'].forEach(t => add(t, 'plan', '공통'));
   libOf('공통').forEach(c => add(c.t, 'lib', '공통', c.t, c));
   const bgs = grp === '비계' ? bgSpecCaps() : grp === '합벽지지대' ? hbSpecCaps() : null;   // 12/01 비계 · 12/07 합벽지지대: 제원 값·제원 항목 캡션
@@ -5549,6 +5554,7 @@ function shotEntries(insp = shot.insp, custom = shotCustom) {
     (SHOT_MORE[grp] || []).forEach(t => { add(t, 'plan', grp, t); const e = plan.find(x => x.t === t); if (e) e.more = 1; });
     libOf(grp).forEach(c => add(c.t, 'lib', grp, c.t, c)); }
   if (lib && state.svc) [grp, '공통'].filter((g, i, a) => a.indexOf(g) === i).forEach(g => libOf(siteSec(g)).forEach(c => { if (!c.t.startsWith(HIDE)) add(c.t, 'lib', '이 현장', c.t, c); }));   // 12/01 현장 맞춤
+  ins.forEach(c => { if (!insU.has(c)) add(c.t, 'lib', '이 점검', c.t, c); });
   if (lib) lib.filters.forEach(f => libOf(f.name).forEach(c => add(c.t, 'lib', f.name, c.t, c, true)));
   custom.forEach(t => add(t, 'custom', '직접 추가'));
   const items = srv.items.filter(o => o.insp === insp && o.kind === '현황' && !o.del), used = new Set();
@@ -5589,7 +5595,7 @@ function renderShot() {
   $('#shotPick').innerHTML = state.sel.length > 1 && !isMob() ?   // 휴대폰: 지금 찍는 회차만 (다른 회차는 점검항목에서)
     `<div class="shot-pick">${state.sel.map(s => `<button class="${s.item === insp ? 'on' : ''}" onclick="openShot('${esc(s.item)}')">${esc(s.item)}</button>`).join('')}</div>` : '';
   // 공통 / 공종 / 기타 묶음 필터
-  const secOf = e => e.sec === '공통' ? 'com' : e.sec === '이 현장' ? 'site' : e.uf ? 'f:' + e.sec : (e.sec === '직접 추가' || e.sec === '그 밖에 찍은 사진') ? 'etc' : 'grp';
+  const secOf = e => e.sec === '공통' ? 'com' : e.sec === '이 현장' || e.sec === '이 점검' ? 'site' : e.uf ? 'f:' + e.sec : (e.sec === '직접 추가' || e.sec === '그 밖에 찍은 사진') ? 'etc' : 'grp';
   const ufs = shotLib.ok === true ? libView().filters.map(f => ['f:' + f.name, f.name]) : [];
   const secs = [['', '전체'], ['com', '공통'], ['grp', grp || '공종별'], ['site', '이 현장']].concat(ufs, [['etc', '기타']]).filter(([k]) => !k || list.some(e => secOf(e) === k));
   if (shot.sec && !secs.some(([k]) => k === shot.sec)) shot.sec = '';
@@ -5605,7 +5611,7 @@ function renderShot() {
   let lastSec = '';
   const keepT = $('#shotNewT') ? $('#shotNewT').value : '', keepF = $('#shotNewF') ? $('#shotNewF').value : '';   // 자동 반영 때 입력 중인 글자 유지
   const nsec = shotNewSec(grp);
-  $('#shotList').innerHTML = (shot.adding ? `<div class="shot-new"><input id="shotNewT" type="text" placeholder="새 캡션 (예: 3층 슬래브 거푸집 설치 상태)" maxlength="80">
+  $('#shotList').innerHTML = (shot.adding ? `<div class="shot-new"><textarea id="shotNewT" rows="2" placeholder="새 캡션 (예: 3층 슬래브 거푸집 설치 상태) — 여러 줄이면 줄마다 한 캡션"></textarea>
       ${shotLib.ok === true ? `<div class="sn-f"><span class="lb">필터</span>${shotSecChoices(grp).map(([k, l, del]) => `<span class="sn-c"><button type="button" class="${nsec === k ? 'on' : ''}" data-k="${esc(k)}" onclick="shotPickSec(this.dataset.k)">${esc(l)}</button>${del ? `<button type="button" class="sn-x" aria-label="${esc(k)} 필터 지우기" data-id="${esc(del)}" onclick="shotDelFilter(this.dataset.id)">×</button>` : ''}</span>`).join('')}<button type="button" class="${nsec === '__new' ? 'on' : ''} sn-add" onclick="shotPickSec('__new')">+ 새 필터</button></div>
       <input id="shotNewF" type="text" placeholder="새 필터 이름 (예: 가설전기) — 모든 사람이 같이 씁니다" maxlength="20" ${nsec === '__new' ? '' : 'hidden'}>
       <div class="hint" style="margin:0">추가한 캡션과 필터는 모든 사용자에게 바로 보입니다.</div>`
@@ -5774,6 +5780,7 @@ function shotSecChoices(grp) {
   const v = libView(), out = [['공통', '공통']];
   if (grp) out.push([grp, grp]);
   if (state.svc) out.push([siteSec(grp), '이 현장만']);
+  if (state.svc && shot.insp) out.push([inspSec(shot.insp), `이 점검만(${shot.insp})`]);
   v.filters.forEach(f => out.push([f.name, f.name, !f.tmp && !v.caps.some(c => c.sec === f.name) ? f.id : '']));
   return out;
 }
@@ -5808,7 +5815,10 @@ async function shotLibDel(i) {
   try { await libOp({ op: 'delCap', id: e.lib.id }, `촬영 캡션 빼기 · ${e.t}`); } catch (x) { alert(errMsg(x)); }
 }
 async function shotAddSave(go) {
-  const t = shotNorm($('#shotNewT').value); if (!t) { toast('캡션을 입력하세요'); return; }
+  const ls = [...new Set(String($('#shotNewT').value).split(/\n/).map(shotNorm).filter(Boolean).map(x => x.slice(0, 80)))];   // 12/08 여러 줄 = 여러 캡션
+  if (!ls.length) { toast('캡션을 입력하세요'); return; }
+  if (ls.length > 1) return shotAddMany(ls);
+  const t = ls[0];
   if (shotLib.ok === true) {                            // 공용 목록에 추가 (필터 고르기 · 새 필터)
     const grp = shotGroup(shot.insp); let sec = shotNewSec(grp);
     if (sec === '__new') {
@@ -5836,6 +5846,22 @@ async function shotAddSave(go) {
   await KV.cset(shotKey(shot.insp), shotCustom); shotCustomCache[shotKey(shot.insp)] = shotCustom;
   shot.adding = false; renderShot();
   if (go) { const i = window._shot.findIndex(e => shotNorm(e.t) === t && !e.o); if (i >= 0) shotTake(i); }
+}
+/** 여러 줄 붙여넣기: 이미 있는 것은 건너뛰고 나머지를 한꺼번에 추가 */
+async function shotAddMany(ls) {
+  const grp = shotGroup(shot.insp); let sec = shotLib.ok === true ? shotNewSec(grp) : '';
+  if (sec === '__new') { toast('여러 줄 추가는 이미 있는 필터에서만 됩니다'); return; }
+  const have = new Set(window._shot.filter(e => e.src !== 'item').map(e => shotNorm(e.t))), skip = [];
+  let n = 0;
+  for (const t of ls) {
+    if (have.has(t)) { skip.push(t); continue; }
+    if (shotLib.ok === true) { try { await libOp({ op: 'addCap', sec, t }, `촬영 캡션 추가 · ${sec} · ${t}`); } catch (e) { alert(errMsg(e)); break; } }
+    else if (!shotCustom.includes(t)) shotCustom.push(t);
+    have.add(t); n++;
+  }
+  if (shotLib.ok !== true) { await KV.cset(shotKey(shot.insp), shotCustom); shotCustomCache[shotKey(shot.insp)] = shotCustom; }
+  shot.adding = false; shot.newSec = ''; if (sec.startsWith('현장|')) shot.sec = ''; renderShot();
+  toast(`캡션 ${n}개 추가${skip.length ? ` · 이미 있는 ${skip.length}개는 건너뜀` : ''}`);
 }
 async function shotDel(i) {
   const e = window._shot[i]; if (!e || e.src !== 'custom') return;
@@ -7972,7 +7998,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261207-1555';
+window.APP_VER = '20261208-1739';
 </script>
 </body>
 </html>
