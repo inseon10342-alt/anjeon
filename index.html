@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261209-1008 · 2026-12-09 BA</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261209-1022 · 2026-12-09 BB</b></div>
       </section>
     </main>
   </div>
@@ -2825,12 +2825,24 @@ function bgDoc(list) {
 const DB_ROWS = { slab: ['합판', '장선', '멍에', '동바리'], beam: ['합판', '장선', '멍에-1', '멍에-2', '동바리'] };
 function dbVals(s) {
   const nk = t => String(t || '').replace(/\s+/g, ''), its = (s.items || []).filter(x => String(x.std || '').trim() || String(x.note || '').trim());
+  const cm = v => String(v).replace(/(?<![\d.,])\d{4,}(?![\d.])/g, d => Number(d).toLocaleString('en-US'));
   const val = x => { const v = String(x.std || '').trim(); return v && /^[\d.,]+$/.test(v) && x.unit ? v + x.unit : v; };
-  const find = (pre, nm) => its.find(x => nk(x.label) === nk(pre + nm)) || (pre === '슬래브' ? its.find(x => nk(x.label) === nk(nm)) : null);
-  const row = (pre, nm) => { const x = find(pre, nm); return [nm, x ? val(x) : '', x ? String(x.note || '').trim() : '']; };
-  const th = find('슬래브', '두께') || its.find(x => /^슬래브두께/.test(nk(x.label))), bs = its.find(x => /^보(규격|크기|단면|치수)/.test(nk(x.label)));
-  const thv = th ? String(th.std || '').trim() : '', bsv = bs ? String(bs.std || '').trim() : '';
-  return { slabHead: `내용 (슬래브두께 T=${thv || '   '}mm)`.replace(/mmmm\)$/, 'mm)'), beamHead: `내용 (보 ${bsv || '   '}${/mm$/.test(bsv) ? '' : 'mm'})`,
+  const get = re => its.find(x => re.test(nk(x.label)));
+  const find = (pre, nm) => its.find(x => nk(x.label) === nk(pre + nm)) || its.find(x => nk(x.label) === nk(nm));   // 「보 장선」이 없으면 공통 「장선」 (12/09)
+  // 12/09 동바리 칸이 따로 없으면 「동바리 종류 + 수직재 간격(길이×폭) + 설치높이」로 · 보는 「보 하부」 간격
+  const kind = get(/^동바리(종류|형식)/), hgt = get(/^설치높이/), wid = get(/^수직재간격\(?폭/);
+  const sp = re => { const x = get(re); return x ? cm(String(x.std).trim()) : ''; };
+  const post = (lenRe) => { const L = sp(lenRe), W = wid ? cm(String(wid.std).trim()) : '';
+    const g = [L, W].filter(Boolean).join('×'), k = kind ? String(kind.std).trim() : '';
+    return [k, g ? '@' + g : '', hgt ? 'H=' + val(hgt) : ''].filter(Boolean).join(' ').trim(); };
+  const meng = find('', '멍에'), mparts = meng ? val(meng).split(/\s*\/\s*/) : [];
+  const row = (pre, nm) => { let x = find(pre, nm), v = x ? val(x) : '';
+    if (!x && nm === '동바리') v = post(pre === '보' ? /^수직재간격\(?보/ : /^수직재간격\(?길이방향,?슬래브|^수직재간격\(?길이/);
+    if (!its.some(y => nk(y.label) === nk(pre + nm)) && /^멍에-[12]$/.test(nm) && mparts.length) { const i = +nm.slice(-1) - 1; v = mparts[i] || ''; x = null; }
+    return [nm, cm(v), x ? String(x.note || '').trim() : '']; };
+  const th = find('슬래브', '두께') || get(/^슬래브두께/), bss = its.filter(x => /^보(규격|크기|단면|치수)/.test(nk(x.label)));
+  const thv = th ? String(th.std || '').trim() : '', bsv = bss.map(x => String(x.std || '').trim().replace(/mm$/, '')).filter(Boolean).join(', ');
+  return { slabHead: `내용 (슬래브두께 T=${thv || '   '}mm)`.replace(/mmmm\)$/, 'mm)'), beamHead: `내용 (보 ${bsv || '   '}mm)`,
     slab: DB_ROWS.slab.map(n => row('슬래브', n)), beam: DB_ROWS.beam.map(n => row('보', n)) };
 }
 function dbDoc(list) {
@@ -8092,7 +8104,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261209-1008';
+window.APP_VER = '20261209-1022';
 </script>
 </body>
 </html>
