@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261209-0959 · 2026-12-09 AZ</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261209-1008 · 2026-12-09 BA</b></div>
       </section>
     </main>
   </div>
@@ -2819,6 +2819,60 @@ function bgDoc(list) {
     return h + t;
   });
   return { header: T.header, sec: sec.slice(0, a) + out.join('') + sec.slice(e) };
+}
+/* ===== 시스템 동바리 제원표 (한글) — 12/09: 사용자 양식 「2.2.4 시스템 동바리 제원 (구조검토서)」 (슬래브 표 + 보 표, 구분·내용·비고)
+ *  모양은 비계 개요표(BG_TPL)의 글꼴·선·칸 스타일을 그대로 써서 만듦 · 제원이 여럿(점검 위치 여러 곳)이면 제원마다 두 표씩 */
+const DB_ROWS = { slab: ['합판', '장선', '멍에', '동바리'], beam: ['합판', '장선', '멍에-1', '멍에-2', '동바리'] };
+function dbVals(s) {
+  const nk = t => String(t || '').replace(/\s+/g, ''), its = (s.items || []).filter(x => String(x.std || '').trim() || String(x.note || '').trim());
+  const val = x => { const v = String(x.std || '').trim(); return v && /^[\d.,]+$/.test(v) && x.unit ? v + x.unit : v; };
+  const find = (pre, nm) => its.find(x => nk(x.label) === nk(pre + nm)) || (pre === '슬래브' ? its.find(x => nk(x.label) === nk(nm)) : null);
+  const row = (pre, nm) => { const x = find(pre, nm); return [nm, x ? val(x) : '', x ? String(x.note || '').trim() : '']; };
+  const th = find('슬래브', '두께') || its.find(x => /^슬래브두께/.test(nk(x.label))), bs = its.find(x => /^보(규격|크기|단면|치수)/.test(nk(x.label)));
+  const thv = th ? String(th.std || '').trim() : '', bsv = bs ? String(bs.std || '').trim() : '';
+  return { slabHead: `내용 (슬래브두께 T=${thv || '   '}mm)`.replace(/mmmm\)$/, 'mm)'), beamHead: `내용 (보 ${bsv || '   '}${/mm$/.test(bsv) ? '' : 'mm'})`,
+    slab: DB_ROWS.slab.map(n => row('슬래브', n)), beam: DB_ROWS.beam.map(n => row('보', n)) };
+}
+function dbDoc(list) {
+  const sec = BG_TPL.sec, a = sec.indexOf('<hp:p '), b = sec.indexOf('<hp:p ', a + 5), e = sec.lastIndexOf('</hs:sec>');
+  const P0 = sec.slice(a, b), P1 = sec.slice(b, e), title = (P0.match(/<hp:t>([^<]*)<\/hp:t>/) || [])[1] || '';
+  const tblHead = P1.slice(0, P1.indexOf('<hp:tr>')), tblTail = P1.slice(P1.lastIndexOf('</hp:tr>') + 8).replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '');
+  const W = [9572, 27272, 4258], WT = W.reduce((x, y) => x + y, 0);
+  const tc = (t, c, r, h, bf, pp, cp, ml) => `<hp:tc name="" header="${r ? 0 : 1}" hasMargin="1" protect="0" editable="0" dirty="0" borderFillIDRef="${bf}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0"><hp:p id="2147483648" paraPrIDRef="${pp}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${cp}">${t ? `<hp:t>${HWPX.esc(t)}</hp:t>` : '<hp:t/>'}</hp:run></hp:p></hp:subList><hp:cellAddr colAddr="${c}" rowAddr="${r}"/><hp:cellSpan colSpan="1" rowSpan="1"/><hp:cellSz width="${W[c]}" height="${h}"/><hp:cellMargin left="${ml}" right="${ml}" top="141" bottom="141"/></hp:tc>`;
+  const table = (head, rows) => {
+    const n = rows.length, H0 = 2814, H = 2954;
+    let x = '<hp:tr>' + tc('구분', 0, 0, H0, 4, 21, 8, 141) + tc(head, 1, 0, H0, 4, 21, 8, 141) + tc('비고', 2, 0, H0, 5, 21, 8, 141) + '</hp:tr>';
+    rows.forEach(([k, v, note], i) => { const last = i === n - 1;
+      x += '<hp:tr>' + tc(k, 0, i + 1, H, last ? 9 : 6, 22, 8, 283) + tc(v, 1, i + 1, H, last ? 10 : 7, 24, 8, 510) + tc(note, 2, i + 1, H, last ? 11 : 8, 24, 8, 283) + '</hp:tr>'; });
+    const hh = H0 + H * n;
+    return tblHead.replace(/<hp:p id="\d+"/, `<hp:p id="${HWPX.nid()}"`).replace(/<hp:tbl id="\d+"/, `<hp:tbl id="${HWPX.nid()}"`).replace(/rowCnt="\d+" colCnt="\d+"/, `rowCnt="${n + 1}" colCnt="3"`)
+      .replace(/<hp:sz width="\d+" widthRelTo="ABSOLUTE" height="\d+"/, `<hp:sz width="${WT}" widthRelTo="ABSOLUTE" height="${hh}"`) + x + tblTail;
+  };
+  const gap = () => `<hp:p id="${HWPX.nid()}" paraPrIDRef="20" styleIDRef="22" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="7"><hp:t/></hp:run></hp:p>`;
+  const out = list.map((s, k) => {
+    const v = dbVals(s), nm = ' 2.2.4 시스템 동바리 제원 (구조검토서)' + (list.length > 1 ? ' · ' + [s.name, s.loc].filter(Boolean).join(' ') : '');
+    let h = P0.replace(`<hp:t>${title}</hp:t>`, `<hp:t>${HWPX.esc(nm)}</hp:t>`).replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '');
+    if (k) h = h.replace(/<hp:secPr[\s\S]*?<\/hp:secPr>/, '').replace(/<hp:ctrl>[\s\S]*?<\/hp:ctrl>/, '').replace(/<hp:p id="\d+"/, `<hp:p id="${HWPX.nid()}"`);
+    return (k ? gap() : '') + h + table(v.slabHead, v.slab) + gap() + table(v.beamHead, v.beam);
+  });
+  return { header: BG_TPL.header, sec: sec.slice(0, a) + out.join('') + sec.slice(e) };
+}
+async function dbTableMake() {
+  if (!needSvc()) return;
+  const list = (srv.specs || []).filter(s => !s.del && s.cat === '시스템동바리').sort((a, b) => (a.name + a.loc).localeCompare(b.name + b.loc, 'ko'));
+  if (!list.length) { toast('이 현장에 동바리 제원이 없습니다 — 먼저 제원을 등록하세요'); return; }
+  const svc = (boot.svc || []).find(x => x.code === state.svc) || {}, name = `${today()}_시스템_동바리_제원.hwpx`, d = dbDoc(list);
+  const blob = new Blob(HWPX.build({ title: '시스템 동바리 제원', header: d.header, sec: d.sec }, []), { type: 'application/hwp+zip' });
+  dbTableMake.last = { blob, name };
+  try {
+    busy('드라이브에 저장하는 중...');
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+    const job = 'db' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), CH = 3 * 1024 * 1024, n = Math.max(1, Math.ceil(b64.length / CH));
+    for (let i = 0; i < n; i++) await run('hwpxPart', { job, i, n, data: b64.slice(i * CH, (i + 1) * CH), code: state.svc, item: '제원표', name, user: me(), svcName: svc.name || '' });
+    toast('동바리 제원표를 드라이브에 저장했습니다');
+  } catch (e) { toast('드라이브 저장은 못 했습니다 · ' + errMsg(e) + ' — 파일은 받을 수 있습니다'); }
+  finally { busy(false); }
+  anSaveBlob(name, blob);
 }
 /** 「비계 개요표(한글)」: 이 현장 비계 제원 → 2.1.2 표 → 휴대폰·PC 저장 + 드라이브 */
 async function bgTableMake() {
@@ -6394,6 +6448,8 @@ function renderSpList() {
     $('#spListBody').insertAdjacentHTML('afterbegin', `<button class="btn acc sm hw-only" style="margin:0 6px 10px 0" onclick="hmTableMake()"><svg class="ic sm"><use href="#i-file"/></svg>흙막이 제원표 (한글) 만들기</button>`);
   if (all.some(s => s.cat === '비계') && (!spCat || spCat === '비계'))
     $('#spListBody').insertAdjacentHTML('afterbegin', `<button class="btn acc sm hw-only" style="margin:0 6px 10px 0" onclick="bgTableMake()"><svg class="ic sm"><use href="#i-file"/></svg>비계 개요표 (한글) 만들기</button>`);
+  if (all.some(s => s.cat === '시스템동바리') && (!spCat || spCat === '시스템동바리'))
+    $('#spListBody').insertAdjacentHTML('afterbegin', `<button class="btn acc sm hw-only" style="margin:0 6px 10px 0" onclick="dbTableMake()"><svg class="ic sm"><use href="#i-file"/></svg>동바리 제원표 (한글) 만들기</button>`);
   if (all.some(s => s.cat === '합벽지지대') && (!spCat || spCat === '합벽지지대'))
     $('#spListBody').insertAdjacentHTML('afterbegin', `<button class="btn acc sm hw-only" style="margin-bottom:10px" onclick="hbTableMake()"><svg class="ic sm"><use href="#i-file"/></svg>합벽지지대 제원표 (한글) 만들기</button>`);
 }
@@ -6430,6 +6486,10 @@ const RICH_TPL = {
     ['개요', [['합벽지지대 높이', 'mm', 'num'], ['콘크리트 타설높이', 'mm', 'num'], ['설치 간격', 'mm', 'num', 'max']]],
     ['자재', [['수평재', '', 'text'], ['수직재', '', 'text'], ['대각재-1', '', 'text'], ['대각재-2', '', 'text'], ['내부대각재', '', 'text'], ['내부수평재', '', 'text'],
       ['하부수평재', '', 'text'], ['앙카', '', 'text'], ['PIPE', '', 'text'], ['TM34', '', 'text']]]
+  ],
+  '시스템동바리': [   // 12/09 「2.2.4 시스템 동바리 제원 (구조검토서)」 양식 순서 · 「…」 메뉴의 메모는 표의 비고 칸으로
+    ['슬래브', [['슬래브 두께', 'mm', 'num'], ['슬래브 합판', '', 'text'], ['슬래브 장선', '', 'text'], ['슬래브 멍에', '', 'text'], ['슬래브 동바리', '', 'text']]],
+    ['보', [['보 규격', '', 'text'], ['보 합판', '', 'text'], ['보 장선', '', 'text'], ['보 멍에-1', '', 'text'], ['보 멍에-2', '', 'text'], ['보 동바리', '', 'text']]]
   ],
   '흙막이 가시설': [
     ['벽체', [['흙막이 공법', '', 'text'], ['CIP 직경', 'mm', 'num'], ['CIP 간격 (C.T.C)', 'mm', 'num'], ['CIP 콘크리트 강도 (fck)', 'MPa', 'num', 'min'], ['엄지말뚝 규격', '', 'text'], ['엄지말뚝 간격', 'mm', 'num'], ['토류판 두께', 'mm', 'num', 'min']]],
@@ -8032,7 +8092,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261209-0959';
+window.APP_VER = '20261209-1008';
 </script>
 </body>
 </html>
