@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261209-1022 · 2026-12-09 BB</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261209-1347 · 2026-12-09 BC</b></div>
       </section>
     </main>
   </div>
@@ -7223,7 +7223,8 @@ async function hwpxBuild(item, label, date) {
   for (let k = 0; k < list.length; k++) {
     const o = list[k];
     busy(`${label}<br>${esc(item)} 한글 파일<br><b>원본 사진 받는 중 ${k + 1} / ${list.length}장</b>`);
-    const cs = capSheet(o.caption, item), cap = [o.floor, o.location, cs].filter(Boolean).join(' '), grp = gubunOf(cs, item);
+    const cs = capSheet(o.caption, item), grp = gubunOf(cs, item);
+    const cap = [GUBUN.indexOf(grp) <= 1 ? o.floor : '', o.location, cs].filter(Boolean).join(' ');   // 12/09 층은 1·2번 구분(외관조사·측정)에만 붙임 — 3~5번은 캡션만
     if (!o.bId) { photos.push({ bytes: null, mime: '', cap, grp }); continue; }
     let d, tries = 0;
     for (;;) { try { d = bigCache[o.bId] || await run('getPhoto', o.bId); break; } catch (e) { if (isNetErr(e) && ++tries < 6) { await sleep(3000); continue; } throw e; } }
@@ -8104,7 +8105,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261209-1022';
+window.APP_VER = '20261209-1347';
 </script>
 </body>
 </html>
