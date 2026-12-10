@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261210-1220 · 2026-12-10 BF</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261210-1225 · 2026-12-10 BG</b></div>
       </section>
     </main>
   </div>
@@ -2666,6 +2666,7 @@ function hmRows(s) {
   const get = re => { const it = (s.items || []).find(x => re.test(HB_LB(x.label)) && String(x.std || '').trim()); return it ? hmFix(it.std) + (it.unit && /^[\d.,]+$/.test(String(it.std).trim()) ? it.unit : '') : ''; };
   const num = re => { const it = (s.items || []).find(x => re.test(HB_LB(x.label)) && String(x.std || '').trim()); return it ? String(it.std).trim() : ''; };
   let wall = get(/^흙막이공법$|^벽체공법$/), sup = get(/^지지공법$/); const cip = num(/^CIP직경|^C\.?I\.?P직경/i);
+  wall = wall.replace(/흙막이판/g, '토류판');   // 12/10 보고서 용어는 「토류판」으로 통일
   if (!sup && wall) { const m = wall.match(/^(.+?)\s*[,/]\s*([^,/]+?)\s*지지\s*$/); if (m) { wall = m[1]; sup = m[2]; } }   // 12/10 「H-PILE + 흙막이판 공법, STRUT 지지」 한 칸에 쓴 경우
   if (wall && cip && !/[∅Øø]/.test(wall)) wall += ` (∅${cip})`;
   let cut = get(/^차수공법$/); const cd = num(/^차수직경/), cc = num(/^차수간격/);
@@ -2679,7 +2680,7 @@ function hmRows(s) {
     // 12/10 「WALE (H-300)」「받침빔」「흙막이판」처럼 「규격」 없이 부재 이름만 쓴 칸 — 값이 규격 모양일 때만 (간격·깊이·계측기 등은 뺌)
     if (!/간격|깊이|레벨|단수|높이|길이|계측|수량|개수|두께$/.test(lb) && (HM_MEMBER.test(lb) || /받침빔|ANGLE|앵글|피스|흙막이판|토류판/i.test(lb))
       && (HM_SPEC_RE.test(v) || (/흙막이판|토류판/.test(lb) && /T\s*=?\s*\d/i.test(v)))) {
-      const nm = /CORNER|코너/i.test(it.label) ? 'CORNER STRUT' : (HM_MAT.find(([, re]) => re.test(lb)) || [String(it.label).replace(/\s*\([^)]*\)\s*$/, '').trim()])[0]; mats.push([nm, v.replace(/(\d)\s+mm\b/g, '$1mm')]); return; }
+      const nm = /CORNER|코너/i.test(it.label) ? 'CORNER STRUT' : (HM_MAT.find(([, re]) => re.test(lb)) || [String(it.label).replace(/\s*\([^)]*\)\s*$/, '').trim()])[0]; mats.push([nm.replace(/^흙막이판$/, '토류판'), v.replace(/(\d)\s+mm\b/g, '$1mm')]); return; }
     if (/^사용자재\d*$/.test(lb)) {                    // 예전 양식: 「H-300x300x10x15 엄지말뚝」
       const m = v.match(HM_SPEC_RE), sp = m ? m[0].trim() : v, rest = m ? v.replace(m[0], '').replace(/^[\s,/()-]+|[\s,/()-]+$/g, '') : '';
       if (/평면|굴착|부지|대지/.test(rest) || (!HM_MEMBER.test(rest) && !HM_MEMBER.test(v))) return;
@@ -2694,7 +2695,7 @@ function hmReview(s) {
   const L = s ? hmRows(s) : { top: [], mats: [] }, w = (L.top.find(x => x[0] === '흙막이 공법') || [])[1] || '', sp = (L.top.find(x => x[0] === '지지 공법') || [])[1] || '';
   const walls = [];
   if (/C\.?I\.?P/i.test(w)) walls.push('C.I.P토류벽체'); else if (/S\.?C\.?W/i.test(w)) walls.push('S.C.W벽체'); else if (/슬러리|DIAPHRAGM|D\/?W/i.test(w)) walls.push('지하연속벽체');
-  else if (/토류판|흙막이판/i.test(w)) walls.push(/흙막이판/.test(w) ? '흙막이판' : '토류판');   // 12/10 「H-PILE + 흙막이판 공법」도 판 이름으로 else if (w) walls.push(w.replace(/\s*\(.*\)\s*$/, '').replace(/공법$/, '').trim());
+  else if (/토류판|흙막이판/i.test(w)) walls.push('토류판');   // 12/10 「흙막이판」도 토류판으로 else if (w) walls.push(w.replace(/\s*\(.*\)\s*$/, '').replace(/공법$/, '').trim());
   if (L.mats.some(m => m[0] === 'H-PILE') || /H-?PILE|엄지말뚝/i.test(w)) walls.push('H-Pile');
   const sup = /STRUT|버팀보/i.test(sp) ? 'STRUT' : /어스앵커|E\/?A|EARTH/i.test(sp) ? '어스앵커' : /RAKER|레이커/i.test(sp) ? 'RAKER' : (sp.replace(/공법$/, '').trim() || 'STRUT');
   return [`당 현장은 ${walls.length ? walls.join(' 및 ') : '흙막이 벽체'}로 구성된 흙막이 구조를 ${sup}로 지지하면서 굴착을 수행하는 공법으로 적용되어있다. 현장조사 결과 전반적인 시공상태는 양호하고 부재규격 조사결과 설계도면과 일치하는 것으로 조사되었다.`,
@@ -8116,7 +8117,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261210-1220';
+window.APP_VER = '20261210-1225';
 </script>
 </body>
 </html>
