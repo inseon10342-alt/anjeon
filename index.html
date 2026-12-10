@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261210-1225 · 2026-12-10 BG</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261210-1235 · 2026-12-10 BH</b></div>
       </section>
     </main>
   </div>
@@ -2675,10 +2675,11 @@ function hmRows(s) {
   const mats = [];
   (s.items || []).forEach(it => {
     const lb = HB_LB(it.label), v = hmFix(it.std); if (!v) return;
-    if (/규격$/.test(lb) && (/평면|굴착|부지|대지|단면|도면/.test(lb) || !HM_MEMBER.test(lb))) return;     // 평면 규격 같은 건 자재 아님
-    if (/규격$/.test(lb)) { const nm = (HM_MAT.find(([, re]) => re.test(lb)) || [String(it.label).replace(/\s*규격\s*$/, '')])[0]; mats.push([nm, v]); return; }
+    const EXT = /받침빔|보받이|보강빔|ANGLE|앵글|피스|JACK|BOLT|볼트|SHOTCRETE|숏크리트|흙막이판|토류판/i;   // 12/10 구조검토서 사용자재 표에 나오는 것
+    if (/규격$/.test(lb) && (/평면|굴착|부지|대지|단면|도면/.test(lb) || !(HM_MEMBER.test(lb) || EXT.test(lb)))) return;     // 평면 규격 같은 건 자재 아님
+    if (/규격$/.test(lb)) { const nm = (HM_MAT.find(([, re]) => re.test(lb)) || [String(it.label).replace(/\s*규격\s*$/, '')])[0]; mats.push([nm.replace(/^흙막이판$/, '토류판'), v]); return; }
     // 12/10 「WALE (H-300)」「받침빔」「흙막이판」처럼 「규격」 없이 부재 이름만 쓴 칸 — 값이 규격 모양일 때만 (간격·깊이·계측기 등은 뺌)
-    if (!/간격|깊이|레벨|단수|높이|길이|계측|수량|개수|두께$/.test(lb) && (HM_MEMBER.test(lb) || /받침빔|ANGLE|앵글|피스|흙막이판|토류판/i.test(lb))
+    if (!/간격|깊이|레벨|단수|높이|길이|계측|수량|개수|두께$/.test(lb) && (HM_MEMBER.test(lb) || EXT.test(lb))
       && (HM_SPEC_RE.test(v) || (/흙막이판|토류판/.test(lb) && /T\s*=?\s*\d/i.test(v)))) {
       const nm = /CORNER|코너/i.test(it.label) ? 'CORNER STRUT' : (HM_MAT.find(([, re]) => re.test(lb)) || [String(it.label).replace(/\s*\([^)]*\)\s*$/, '').trim()])[0]; mats.push([nm.replace(/^흙막이판$/, '토류판'), v.replace(/(\d)\s+mm\b/g, '$1mm')]); return; }
     if (/^사용자재\d*$/.test(lb)) {                    // 예전 양식: 「H-300x300x10x15 엄지말뚝」
@@ -8117,7 +8118,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261210-1225';
+window.APP_VER = '20261210-1235';
 </script>
 </body>
 </html>
