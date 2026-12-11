@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261210-1235 · 2026-12-10 BH</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261211-1050 · 2026-12-11 BI</b></div>
       </section>
     </main>
   </div>
@@ -2800,14 +2800,15 @@ function bgRows(s) {
     const v = hmFix(x.std), m = v.match(HM_SPEC_RE), rest = m ? v.replace(m[0], '') : v; if (m && re.test(rest)) return m[0].trim(); } return ''; };
   const type = get(/비계형식|비계종류|^형식$/), hv = get(/설치높이|최대높이|비계높이/, /난간/), fl = get(/작업발판.*층|층수/);
   const SZ = /간격|높이|폭|길이|두께|층/;
-  const vSp = get(/^수직재규격$|^수직재$/) || mat(/^(?!.*보강).*수직재/) || get(/강관.*규격|부재규격/);
+  const vIt = its.find(x => /^수직재/.test(lb(x.label)) && !/보강|간격|높이|길이|폭|층|수량/.test(lb(x.label)) && HM_SPEC_RE.test(hmFix(x.std)));
+  const vSp = get(/^수직재규격$|^수직재$/) || (vIt ? hmFix(vIt.std) : '') || mat(/^(?!.*보강).*수직재/) || get(/강관.*규격|부재규격/);   // 12/11 「수직재 (외경×두께)」 같은 이름도
   const hSp = get(/수평재.*규격|^수평재|띠장규격|장선규격/, SZ) || mat(/수평재|띠장|장선/);   // 「수평재 (장선·띠장)」도
   const bSp = get(/가새|대각재/, SZ) || mat(/가새|대각재/), rSp = get(/보강수직재/, SZ) || mat(/보강수직재/);
   const vA = get(/수직재간격.*띠장|수직재간격X|^띠장방향/), vB = get(/수직재간격.*장선|수직재간격Y|^장선방향/), vG = get(/^수직재간격$/);
   const vI = [vA, vB].filter(Boolean).map(n).join('x') || n(vG), only = v => v ? ((v.match(HM_SPEC_RE) || [v])[0]).trim() : '';   // 규격만 (SGT355 같은 재질은 뺌)
   const hI = [get(/수평재.*수직간격|수평재간격$|수평재띠장간격|^띠장간격$/), get(/^장선간격$/)].filter(Boolean).map(n).join('x');
   return {
-    top: [type, get(/점검범위/), hv ? (NUM.test(hv) ? `${type ? type + ' ' : ''}최대높이 H=${hv}m` : hv) : '', fl ? (NUM.test(fl) ? fl + '층' : fl) : ''],
+    top: [type, get(/점검범위/) || String(s.loc || '').trim(), hv ? (NUM.test(hv) ? `${type ? type + ' ' : ''}최대높이 H=${hv}m` : hv) : '', fl ? (NUM.test(fl) ? fl + '층' : fl) : ''],
     mats: [[only(vSp), vI ? (/띠장|장선/.test(vI) ? '간격 ' : vA ? '간격 띠장방향 ' : '간격 ') + vI : ''], [only(hSp), hI ? '간격 ' + hI : ''], [only(bSp)], [only(rSp)]]
   };
 }
@@ -8118,7 +8119,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261210-1235';
+window.APP_VER = '20261211-1050';
 </script>
 </body>
 </html>
