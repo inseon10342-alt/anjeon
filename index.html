@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261211-1050 · 2026-12-11 BI</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261211-1110 · 2026-12-11 BJ</b></div>
       </section>
     </main>
   </div>
@@ -2591,8 +2591,8 @@ const HB_TOP = [['높이', l => /높이/.test(l) && !/타설|최대|본체|연�
   ['타설', l => /타설높이|타설고/.test(l)],
   ['간격', l => /간격/.test(l) && !/앵커|볼트|브레이싱|수평|수직|경사|단간격/.test(l)]];
 // 자재 줄은 「부재」만: 치수·하중·제품·모델 같은 항목과 숫자+단위만 있는 값은 뺌 (구조검토서에서 붙여 넣은 많은 항목 정리)
-const HB_NOT_MAT = /높이|폭|거리|두께|깊이|길이|간격|인장|하중|강도|속도|제품|모델|수량|개수|중량|면적|각도|타설/;
-const HB_NUM_ONLY = /^[\d.,]+\s*(mm|cm|m|kN|kN\/m|ton|t|MPa|m\/hr|°|EA|개)?$/i;
+const HB_NOT_MAT = /높이|폭|거리|두께|깊이|길이|간격|인장|하중|강도|속도|제품|모델|수량|개수|중량|면적|각도|타설|측압|슬럼프|온도|층고/;   // 12/11 측압·슬럼프 등 구조검토 값
+const HB_NUM_ONLY = /^[\d.,]+\s*(mm|cm|m|kN|kN\/m|kN\/㎡|kN\/m2|ton|t|MPa|m\/hr|°|℃|EA|개)?$/i;
 const hbVal = it => { const v = String(it.std || '').trim(); if (!v) return ''; const n = parseFloat(v.replace(/,/g, ''));
   const u = it.unit || ''; if (/^-?[\d,]+(\.\d+)?$/.test(v) && isFinite(n)) { const mm = u === 'm' ? Math.round(n * 1000) : u === 'mm' ? n : null;
     return mm != null ? mm.toLocaleString('en-US') + 'mm' : v + u; } return v + (u && !/[A-Za-z가-힣)]$/.test(v) ? u : ''); };
@@ -2660,7 +2660,7 @@ async function hbTableMake() {
 const HM_MAT = [['WALE', /띠장|WALE/i], ['STRUT', /버팀보|STRUT/i], ['SIDE PILE', /SIDE ?PILE/i], ['POST PILE', /POST[ -]?PILE|중간말뚝/i],
   ['H-PILE', /엄지말뚝|측면말뚝|H-?PILE/i], ['MAIN BEAM', /주형보|MAIN ?BEAM/i], ['RAKER', /사보강|RAKER/i], ['CORNER STRUT', /코너|CORNER/i], ['BRACKET', /브래킷|브라켓|BRACKET/i]];
 const HM_MEMBER = /띠장|WALE|버팀보|STRUT|엄지말뚝|H-?PILE|중간말뚝|POST ?PILE|SIDE ?PILE|주형보|MAIN ?BEAM|사보강|RAKER|레이커|코너|CORNER|브래킷|브라켓|BRACKET|CAP ?BEAM|캡빔|스티프너|잭|수직재|수평재|경사재|대각재|가새|앵커|앙카|토류판|H-?BEAM|복공판|강관|파이프|PIPE|PILE|BEAM|말뚝/i;
-const HM_SPEC_RE = /([HＨ]-?\s*\d[\d.]*\s*[x×X*]\s*\d[\d.x×X*\s]*|□-?\s*\d[\d.x×X*\s]*t?|[∅ØøΦφ]\s*\d+[^\s,]*|\bC-?\d[\d.x×X*\s]*|\bL-?\d[\d.x×X*\s]*)/;
+const HM_SPEC_RE = /((?:(?<![\d.])\d)?[HＨ]-?\s*\d[\d.]*\s*[x×X*]\s*\d[\d.x×X*\s]*|□-?\s*\d[\d.x×X*\s]*t?|[∅ØøΦφ]-?\s*\d+[^\s,]*|\bC-?\d[\d.x×X*\s]*|\bL-?\d[\d.x×X*\s]*)/;
 const hmFix = v => String(v || '').replace(/STURT/gi, 'STRUT').replace(/\*/g, 'x').trim();
 function hmRows(s) {
   const get = re => { const it = (s.items || []).find(x => re.test(HB_LB(x.label)) && String(x.std || '').trim()); return it ? hmFix(it.std) + (it.unit && /^[\d.,]+$/.test(String(it.std).trim()) ? it.unit : '') : ''; };
@@ -8119,7 +8119,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261211-1050';
+window.APP_VER = '20261211-1110';
 </script>
 </body>
 </html>
