@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261211-1110 · 2026-12-11 BJ</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261223-0930 · 2026-12-23 BK</b></div>
       </section>
     </main>
   </div>
@@ -3103,6 +3103,11 @@ setInterval(() => { if (curView === 'home' && document.visibilityState === 'visi
 const siteSec = grp => `현장|${state.svc}|${grp || '공통'}`;
 /** 12/08 이 점검(차수)에만 보이는 캡션 — 서버 칸 규칙(현장|코드|40자)을 그대로 씀 */
 const inspSec = insp => `현장|${state.svc}|점검:${String(insp || '').slice(0, 37)}`;
+/* 12/23 이 점검 캡션 전부 바꾸기 — 새 캡션은 「점검1:」 칸(사진대지 1번 구분 고정, 이 현장·이 점검만), 기존 캡션은 이 점검 칸의 「숨김:*」 표시로 숨김(찍은 사진이 있는 캡션은 그대로) */
+const inspSec1 = insp => `현장|${state.svc}|점검1:${String(insp || '').slice(0, 36)}`;
+const HIDE_ALL = '숨김:*';
+function inspSet1(insp) { return shotLib.ok === true && state.svc && insp ? libView().caps.filter(c => c.sec === inspSec1(insp)) : []; }
+function inspHideAll(insp) { return shotLib.ok === true && state.svc && insp ? libView().caps.find(c => c.sec === inspSec(insp) && c.t === HIDE_ALL) || null : null; }
 const DCAP_SZ = /(2H|H|I|L|□|ㅁ)\s*-?\s*\d{2,4}\s*[xX×*]\s*\d{1,4}(?:\s*[xX×*\/]\s*\d{1,4}(?:\.\d+)?){0,2}/;
 const dcapSz = s => { const m = String(s).match(DCAP_SZ); if (!m) return '';
   return m[0].replace(/\s+/g, '').replace(/[X×*\/]/g, 'x').replace(/ㅁ/, '□').replace(/^(2H|H|I|L|□)-?/, '$1-'); };
@@ -5489,6 +5494,7 @@ function capSize(nm, insp) {
 }
 function gubunOf(caption, insp) {
   const c = String(caption || '');
+  if (insp) { const n = shotNorm(c); if (inspSet1(insp).some(x => { const t = shotNorm(x.t); return n === t || n.startsWith(t + ' ('); })) return GUBUN[0]; }   // 12/23 이 점검 교체 캡션은 1번 구분
   const bg = k => k === 3 && shotGroup(insp) === '비계' && SHOT_CAPS['비계'].some(x => c === x || c.startsWith(x + ' ('));   // 11/30: 비계 점검에서 비계 부재·설치상태는 「주요 부재별 외관조사」
   for (const [k, re] of GUBUN_RULES) if (re.test(c)) return GUBUN[bg(k) ? 0 : k];
   if (SHOT_CAPS['공통'].includes(c)) return GUBUN[3];
@@ -5648,6 +5654,8 @@ function shotEntries(insp = shot.insp, custom = shotCustom) {
   const add = (t, src, sec, base, lib, uf) => { const ov = src === 'plan' && insB.get(shotNorm(base || t)); if (ov) { insU.add(ov); base = base || t; t = ov.t; src = 'lib'; lib = ov; }
     if (!plan.some(x => shotNorm(x.t) === shotNorm(t))) plan.push({ t, src, sec, base: base || t, lib, uf }); };
   const withSpec = (t, g) => { const v = shotSpecVal(t, g); return v ? `${t} (${v})` : t; };
+  const set1 = lib && state.svc && insp ? libOf(inspSec1(insp)) : [], hideAll = !!(lib && state.svc && insp && libOf(inspSec(insp)).some(c => c.t === HIDE_ALL));
+  set1.forEach(c => { add(c.t, 'lib', '이 점검', c.t, c); const e = plan.find(x => x.t === c.t); if (e) e.fix1 = 1; });   // 12/23 이 점검 교체 캡션 (보낸 순서대로 맨 앞)
   SHOT_CAPS['공통'].forEach(t => add(t, 'plan', '공통'));
   libOf('공통').forEach(c => add(c.t, 'lib', '공통', c.t, c));
   const bgs = grp === '비계' ? bgSpecCaps() : grp === '합벽지지대' ? hbSpecCaps() : null;   // 12/01 비계 · 12/07 합벽지지대: 제원 값·제원 항목 캡션
@@ -5666,7 +5674,8 @@ function shotEntries(insp = shot.insp, custom = shotCustom) {
     e.os = items.filter(o => !used.has(o.id) && (keys.has(shotNorm(o.caption)) || (e.base !== e.t && shotNorm(o.caption).startsWith(b + ' ('))));
     e.os.forEach(o => used.add(o.id)); });
   { const hid = new Set(lib && state.svc && grp ? siteHidden(grp) : []);   // 이 현장에서 숨긴 기본 캡션 (찍은 사진이 있으면 그대로)
-    for (let i = plan.length - 1; i >= 0; i--) if (plan[i].src === 'plan' && (hid.has(plan[i].base) || plan[i].nospec) && !plan[i].os.length) plan.splice(i, 1); }
+    for (let i = plan.length - 1; i >= 0; i--) if (plan[i].src === 'plan' && (hid.has(plan[i].base) || plan[i].nospec) && !plan[i].os.length) plan.splice(i, 1);
+    if (hideAll) for (let i = plan.length - 1; i >= 0; i--) if (!plan[i].fix1 && !plan[i].os.length) plan.splice(i, 1); }   // 12/23 이 점검: 기존 캡션 전부 숨김 (사진 있는 것은 그대로)
   const rest = items.filter(o => !used.has(o.id)), byCap = {};
   rest.forEach(o => { const k = shotNorm(o.caption) || '(캡션 없음)'; (byCap[k] = byCap[k] || []).push(o); });
   Object.entries(byCap).forEach(([t, os]) => plan.push({ t, src: 'item', sec: '그 밖에 찍은 사진', os }));
@@ -5743,7 +5752,7 @@ function renderShot() {
         <div class="sh-m"><div class="sh-t">${badge}<span class="sh-no">${no}</span><span class="sh-cap">${esc(e.t)}</span></div>
         ${tag || o || e.src === 'custom' || e.src === 'lib' ? `<div class="sh-sub">${tag}${floors.length ? `<span class="sh-loc">${esc(floors.join(' · '))}</span>` : ''}${o && e.src !== 'item' ? `<button class="sh-more" onclick="event.stopPropagation();shotQuick(${i})">+ 다른 층 추가 촬영</button><button class="sh-more" onclick="event.stopPropagation();shotQuick(${i},true)">+ 앨범에서</button>` : ''}${e.src === 'custom' && !o ? `<button class="sh-del" onclick="event.stopPropagation();shotDel(${i})">목록에서 빼기</button>` : ''}${e.src === 'lib' ? `<button class="sh-del" onclick="event.stopPropagation();shotLibEdit(${i})">수정</button>${o ? '' : `<button class="sh-del" onclick="event.stopPropagation();shotLibDel(${i})">목록에서 빼기</button>`}` : ''}</div>` : ''}</div>
         ${right}</div>`;
-    }).join('') + (moreN && shot.tab !== 'done' ? `<button class="btn ghost sm sh-moreall" onclick="shot.more=!shot.more;renderShot()">${shot.more ? '더보기 접기' : `더보기 캡션 ${moreN}개 펼치기`}</button>` : '') || `<div class="empty">${shot.tab === 'done' ? '아직 찍은 사진이 없습니다.' : shot.tab === 'todo' ? '모두 찍었습니다.' : '찍을 캡션이 없습니다. 아래 「새 캡션 항목 추가」를 누르거나 기본캡션에 현황 문구를 넣어 주세요.'}</div>`);
+    }).join('') + (inspHideAll(insp) ? `<button class="btn ghost sm sh-moreall" onclick="shotUnhideAll()">이 점검은 기존 캡션을 숨겼습니다 · 다시 보이기</button>` : '') + (moreN && shot.tab !== 'done' ? `<button class="btn ghost sm sh-moreall" onclick="shot.more=!shot.more;renderShot()">${shot.more ? '더보기 접기' : `더보기 캡션 ${moreN}개 펼치기`}</button>` : '') || `<div class="empty">${shot.tab === 'done' ? '아직 찍은 사진이 없습니다.' : shot.tab === 'todo' ? '모두 찍었습니다.' : '찍을 캡션이 없습니다. 아래 「새 캡션 항목 추가」를 누르거나 기본캡션에 현황 문구를 넣어 주세요.'}</div>`);
   fetchThumbs(list.filter(e => e.o).map(e => e.o));
   if (shot.adding) { if (keepT) $('#shotNewT').value = keepT; if (keepF && $('#shotNewF')) $('#shotNewF').value = keepF;
     if (!keepT && !keepF) setTimeout(() => { const el = $('#shotNewT'); el && el.focus(); }, 30); }
@@ -5889,6 +5898,7 @@ function shotSecChoices(grp) {
   if (grp) out.push([grp, grp]);
   if (state.svc) out.push([siteSec(grp), '이 현장만']);
   if (state.svc && shot.insp) out.push([inspSec(shot.insp), `이 점검만(${shot.insp})`]);
+  if (state.svc && shot.insp) out.push([inspSec1(shot.insp), `이 점검 캡션 전부 바꾸기(1번 구분)`]);
   v.filters.forEach(f => out.push([f.name, f.name, !f.tmp && !v.caps.some(c => c.sec === f.name) ? f.id : '']));
   return out;
 }
@@ -5923,8 +5933,9 @@ async function shotLibDel(i) {
   try { await libOp({ op: 'delCap', id: e.lib.id }, `촬영 캡션 빼기 · ${e.t}`); } catch (x) { alert(errMsg(x)); }
 }
 async function shotAddSave(go) {
-  const ls = [...new Set(String($('#shotNewT').value).split(/\n/).map(shotNorm).filter(Boolean).map(x => x.slice(0, 80)))];   // 12/08 여러 줄 = 여러 캡션
+  const ls = [...new Set(String($('#shotNewT').value).split(/\n/).filter(x => !/^\s*\[[^\]]*\]\s*$/.test(x)).map(x => x.replace(/^\s*\d{1,3}[.)]\s+/, '')).map(shotNorm).filter(Boolean).map(x => x.slice(0, 80)))];   // 12/08 여러 줄 = 여러 캡션 · 12/23 「1. 」 번호와 [묶음 제목] 줄은 뺌
   if (!ls.length) { toast('캡션을 입력하세요'); return; }
+  if (shotLib.ok === true && shot.insp && shotNewSec(shotGroup(shot.insp)) === inspSec1(shot.insp)) return shotReplaceAll(ls);
   if (ls.length > 1) return shotAddMany(ls);
   const t = ls[0];
   if (shotLib.ok === true) {                            // 공용 목록에 추가 (필터 고르기 · 새 필터)
@@ -5970,6 +5981,31 @@ async function shotAddMany(ls) {
   if (shotLib.ok !== true) { await KV.cset(shotKey(shot.insp), shotCustom); shotCustomCache[shotKey(shot.insp)] = shotCustom; }
   shot.adding = false; shot.newSec = ''; if (sec.startsWith('현장|')) shot.sec = ''; renderShot();
   toast(`캡션 ${n}개 추가${skip.length ? ` · 이미 있는 ${skip.length}개는 건너뜀` : ''}`);
+}
+/** 12/23 이 점검 캡션 전부 바꾸기: 바뀌는 것을 먼저 보여 주고 확인 뒤 적용 · 사진·점검 결과는 그대로 */
+async function shotReplaceAll(ls) {
+  const insp = shot.insp, sec = inspSec1(insp), cur = shotEntries(insp, []).filter(e => e.src !== 'item');
+  const lsN = new Set(ls.map(shotNorm)), old = cur.filter(e => !e.fix1 && !lsN.has(shotNorm(e.t))), keep = old.filter(e => e.os.length), have = new Set(inspSet1(insp).map(c => shotNorm(c.t)));   // 새 목록과 같은 이름의 기존 캡션은 새 캡션으로 합쳐짐(사진도 같이)
+  const add = ls.filter(t => !have.has(t));
+  if (!add.length && inspHideAll(insp)) { toast('이미 이 캡션들로 바뀌어 있습니다'); return; }
+  const msg = `${(svcObj() || {}).name || state.svc} · ${insp} 캡션을 바꿉니다 (이 현장·이 점검만)\n\n`
+    + `· 기존 캡션 ${old.length}개 숨김${keep.length ? ` (사진이 있는 ${keep.length}개는 그대로 보임)` : ''}\n· 새 캡션 ${add.length}개 추가 — 사진대지 1번 구분\n\n`
+    + `[새 캡션]\n${add.map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\n[숨길 캡션]\n${old.filter(e => !e.os.length).map(e => e.t).join(', ') || '없음'}`
+    + `${keep.length ? `\n\n[사진이 있어 그대로 두는 캡션]\n${keep.map(e => e.t).join(', ')}` : ''}\n\n사진·점검 결과는 지우지 않습니다. 진행할까요?`;
+  if (!confirm(msg)) return;
+  try {
+    for (const t of add) await libOp({ op: 'addCap', sec, t }, `이 점검 캡션 교체 · ${insp} · ${t}`);
+    if (!inspHideAll(insp)) await libOp({ op: 'addCap', sec: inspSec(insp), t: HIDE_ALL }, `이 점검 기존 캡션 숨김 · ${insp}`);
+  } catch (e) { alert(errMsg(e)); }
+  shot.adding = false; shot.newSec = ''; shot.sec = ''; shot.tab = 'all'; renderShot();
+  toast(`캡션 ${add.length}개로 바꿨습니다 · 기존 캡션은 이 점검에서만 숨김`);
+}
+async function shotUnhideAll() {
+  const c = inspHideAll(shot.insp); if (!c) return;
+  if (c.tmp) { toast('아직 서버로 보내는 중입니다. 잠시 뒤 다시 눌러 주세요'); return; }
+  if (!confirm('이 점검에서 숨긴 기존 캡션을 다시 보이게 할까요? (바꾼 새 캡션은 그대로 있습니다)')) return;
+  try { await libOp({ op: 'delCap', id: c.id }, `이 점검 기존 캡션 다시 보이기 · ${shot.insp}`); } catch (e) { alert(errMsg(e)); }
+  renderShot();
 }
 async function shotDel(i) {
   const e = window._shot[i]; if (!e || e.src !== 'custom') return;
@@ -8119,7 +8155,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261211-1110';
+window.APP_VER = '20261223-0930';
 </script>
 </body>
 </html>
