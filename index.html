@@ -1604,7 +1604,7 @@ body.dwg-on .fab{display:none!important}
           <button onclick="openSync()"><svg class="ic"><use href="#i-refresh"/></svg>통합관리 자동 반영</button>
         </div>
         <div class="card"><div class="ch"><b>등록된 사용자</b></div><div id="sysUsers"></div></div>
-        <div class="hint" style="text-align:center">화면 버전 <b>20261223-0930 · 2026-12-23 BK</b></div>
+        <div class="hint" style="text-align:center">화면 버전 <b>20261223-0945 · 2026-12-23 BL</b></div>
       </section>
     </main>
   </div>
@@ -5675,7 +5675,7 @@ function shotEntries(insp = shot.insp, custom = shotCustom) {
     e.os.forEach(o => used.add(o.id)); });
   { const hid = new Set(lib && state.svc && grp ? siteHidden(grp) : []);   // 이 현장에서 숨긴 기본 캡션 (찍은 사진이 있으면 그대로)
     for (let i = plan.length - 1; i >= 0; i--) if (plan[i].src === 'plan' && (hid.has(plan[i].base) || plan[i].nospec) && !plan[i].os.length) plan.splice(i, 1);
-    if (hideAll) for (let i = plan.length - 1; i >= 0; i--) if (!plan[i].fix1 && !plan[i].os.length) plan.splice(i, 1); }   // 12/23 이 점검: 기존 캡션 전부 숨김 (사진 있는 것은 그대로)
+    if (hideAll) for (let i = plan.length - 1; i >= 0; i--) if (!plan[i].fix1 && !(plan[i].lib && plan[i].lib.sec === inspSec(insp)) && !plan[i].os.length) plan.splice(i, 1); }   // 「이 점검만」으로 넣은 캡션은 숨기지 않음 (12/23)   // 12/23 이 점검: 기존 캡션 전부 숨김 (사진 있는 것은 그대로)
   const rest = items.filter(o => !used.has(o.id)), byCap = {};
   rest.forEach(o => { const k = shotNorm(o.caption) || '(캡션 없음)'; (byCap[k] = byCap[k] || []).push(o); });
   Object.entries(byCap).forEach(([t, os]) => plan.push({ t, src: 'item', sec: '그 밖에 찍은 사진', os }));
@@ -8155,7 +8155,7 @@ try {
     setTimeout(tick, 100);
   }
 } catch (e) {}
-window.APP_VER = '20261223-0930';
+window.APP_VER = '20261223-0945';
 </script>
 </body>
 </html>
